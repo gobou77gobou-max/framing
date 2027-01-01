@@ -213,6 +213,19 @@
   .pitchList .call.s{color:#dcf7a8}.pitchList .call.b{color:#a9bca9}
   #finalStats{margin-top:.9rem;font-size:.86rem;line-height:1.7;color:#dbe7db}
   #finalStats b{color:#eaf7cf}
+
+  #rankBox{margin-top:1rem;border-top:1px solid rgba(255,255,255,.18);padding-top:.9rem}
+  #rankBox h3{margin:0 0 .5rem;font-size:1rem}
+  #rankForm{display:flex;gap:.5rem}
+  #rankName{flex:1;min-width:0;padding:.55rem .7rem;border-radius:.6rem;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;font-size:1rem}
+  #rankSubmit,#rankShow{padding:.55rem .9rem;border-radius:.6rem;border:0;background:#f2c230;color:#222;font-weight:800;cursor:pointer}
+  #rankShow{background:rgba(255,255,255,.16);color:#fff;margin-top:.6rem;width:100%}
+  #rankMsg{font-size:.85rem;margin-top:.45rem;color:#dbe7db;min-height:1.2em}
+  #rankList{margin:.7rem 0 0;padding:0;list-style:none;max-height:46dvh;overflow-y:auto}
+  #rankList li{display:flex;gap:.7rem;padding:.32rem .2rem;border-bottom:1px solid rgba(255,255,255,.1);font-size:.92rem}
+  #rankList .pos{width:2.6em;text-align:right;font-weight:800;color:#f2c230}
+  #rankList .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #rankList li.me{background:rgba(242,194,48,.18);border-radius:.4rem}
   /* pitcher picker */
   #picker{position:fixed;inset:0;z-index:40;background:rgba(4,8,6,.66);backdrop-filter:blur(6px);
     display:flex;align-items:flex-start;justify-content:center;padding:calc(.8rem + env(safe-area-inset-top,0px)) .7rem .7rem}
@@ -317,6 +330,16 @@
     <p id="finalComment"></p>
     <ol class="pitchList" id="pitchList"></ol>
     <div id="finalStats"></div>
+    <div id="rankBox">
+      <h3>ランキング登録</h3>
+      <div id="rankForm">
+        <input id="rankName" type="text" maxlength="20" placeholder="名前（20文字まで）" autocomplete="off">
+        <button id="rankSubmit" type="button">登録</button>
+      </div>
+      <div id="rankMsg"></div>
+      <button id="rankShow" type="button">ランキングを見る（トップ100）</button>
+      <ol id="rankList" hidden></ol>
+    </div>
   </section>
 
   <div id="callOverlay" hidden>
@@ -1946,7 +1969,7 @@ soundBtn.addEventListener('click',function(){
 });
 function setBtn(text,show){mainBtnText.textContent=text;mainBtn.hidden=!show;}
 function startSet(){
-  pitchIdx=0;totalScore=0;catches=0;steals=0;results=[];
+  pitchIdx=0;totalScore=0;catches=0;steals=0;results=[];rankSubmitted=false;var rb=$('rankSubmit');if(rb){rb.disabled=false;$('rankMsg').textContent='';$('rankList').hidden=true;}
   absLeft=ABS_PER_SET;updateAbsHud();
   $('totalScore').textContent='0';$('catchCount').textContent='0';$('stealCount').textContent='0';
   introCard.hidden=true;finalCard.hidden=true;resultCard.hidden=true;hideAbsBtn();
@@ -2982,6 +3005,39 @@ resize();
 updateChip();buildTypeRow();updateAbsHud();
 requestAnimationFrame(frame);
 },0);});
+
+/* ---- ranking (Supabase) ---- */
+var SB_URL='https://kealaizfpmoedffwtukl.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlYWxhaXpmcG1vZWRmZnd0dWtsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg4MDAyMzEsImV4cCI6MjExNDM3NjIzMX0.vqL4P8cmwAQ2HcxLJj7XBuS28pYrp0boVNGy7lYcXoA';
+var rankSubmitted=false;
+function sbHeaders(){return {'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};}
+function escHtml(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function loadRanking(myName,myScore){
+  var list=$('rankList'),msg=$('rankMsg');
+  list.hidden=false;list.innerHTML='<li>読み込み中…</li>';
+  fetch(SB_URL+'/rest/v1/scores?select=name,score,created_at&order=score.desc,created_at.asc&limit=100',{headers:sbHeaders()})
+  .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
+  .then(function(rows){
+    if(!rows.length){list.innerHTML='<li>まだ登録がない</li>';return;}
+    var marked=false;
+    list.innerHTML=rows.map(function(r,i){
+      var me=(!marked&&myName&&r.name===myName&&r.score===myScore)?(marked=true,' class="me"'):'';
+      return '<li'+me+'><span class="pos">'+(i+1)+'位</span><span class="nm">'+escHtml(r.name)+'</span><b>'+r.score+'点</b></li>';
+    }).join('');
+  })
+  .catch(function(){list.innerHTML='<li>ランキングを読み込めなかった</li>';});
+}
+$('rankShow').addEventListener('click',function(){loadRanking(null,null);});
+$('rankSubmit').addEventListener('click',function(){
+  if(rankSubmitted)return;
+  var name=$('rankName').value.trim(),msg=$('rankMsg');
+  if(!name){msg.textContent='名前を入れてね';return;}
+  rankSubmitted=true;$('rankSubmit').disabled=true;msg.textContent='登録中…';
+  fetch(SB_URL+'/rest/v1/scores',{method:'POST',headers:Object.assign(sbHeaders(),{'Prefer':'return=minimal'}),
+    body:JSON.stringify({name:name.slice(0,20),score:totalScore})})
+  .then(function(r){if(!r.ok)throw new Error(r.status);
+    msg.textContent='登録した。';loadRanking(name,totalScore);})
+  .catch(function(){rankSubmitted=false;$('rankSubmit').disabled=false;msg.textContent='登録できなかった。もう一度試して。';});
+});
 </script>
 </body>
 </html>
