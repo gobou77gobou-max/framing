@@ -691,12 +691,9 @@ function plane(w,h,m,x,y,z,rx,ry,parent){
   box(2,0.09,0.55,mat({color:0xf2f2ee,roughness:0.6}),0,0.56,MOUND_Z); /* rubber */
   var basePts=[[63.6,63.6],[0,127.3],[-63.6,63.6]];
   basePts.forEach(function(p){
-    dirtCircle(6.5,p[0],p[1]);
     var base=box(1.5,0.35,1.5,lineM,p[0],0.18,p[1]);
     base.rotation.y=Math.PI/4;base.castShadow=true;
   });
-  dirtStrip(0,4,58,63.6,2.3);dirtStrip(58,63.6,0,121,2.3);
-  dirtStrip(0,121,-58,63.6,2.3);dirtStrip(-58,63.6,0,4,2.3);
   /* foul lines out to the poles */
   [-1,1].forEach(function(s){
     var fl=box(0.45,0.03,215,lineM,s*76,0.04,76);
