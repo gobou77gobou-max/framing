@@ -9,7 +9,7 @@
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
-  body{margin:0;overflow:hidden;background:#0a120d;color:#f2f5ef;
+  body{margin:0;overflow:hidden;background:#79a8cc;color:#f2f5ef;
     font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
     user-select:none;-webkit-user-select:none}
   #stage{position:fixed;inset:0;touch-action:none;cursor:grab}
@@ -29,11 +29,18 @@
   #hudRight b{color:#d8f7a3;font-size:1rem}
   #signChip{top:calc(3.55rem + env(safe-area-inset-top,0px));left:.7rem;pointer-events:none;font-size:.82rem}
   #signChip .dot{width:.5rem;height:.5rem;border-radius:50%;background:#ffd166;flex:none}
+  #soundBtn{top:calc(3.55rem + env(safe-area-inset-top,0px));right:.7rem;cursor:pointer;
+    font:inherit;font-size:.82rem;font-weight:700;min-height:40px}
+  #soundBtn:active{transform:scale(.96)}
+  #soundBtn svg{width:1.05rem;height:1.05rem;flex:none}
+  #soundBtn .waves{transition:opacity .15s}
+  #soundBtn .slash{opacity:0;transition:opacity .15s}
+  #soundBtn.off{color:rgba(242,245,239,.55)}
+  #soundBtn.off .waves{opacity:0}
+  #soundBtn.off .slash{opacity:1}
   #phaseBar{position:absolute;top:calc(.7rem + env(safe-area-inset-top,0px));left:50%;
-    transform:translateX(-50%);z-index:5;text-align:center;pointer-events:none;width:min(92vw,430px)}
-  #phaseLabel{display:inline-block;background:rgba(8,14,11,.55);border:1px solid rgba(255,255,255,.13);
-    padding:.38rem .95rem;border-radius:999px;font-size:.88rem;font-weight:700;backdrop-filter:blur(8px)}
-  #countTrack{height:5px;border-radius:99px;background:rgba(255,255,255,.18);margin-top:.45rem;overflow:hidden;opacity:0;transition:opacity .25s}
+    transform:translateX(-50%);z-index:5;pointer-events:none;width:min(46vw,260px)}
+  #countTrack{height:5px;border-radius:99px;background:rgba(8,14,11,.35);overflow:hidden;opacity:0;transition:opacity .25s}
   #countFill{height:100%;width:100%;background:#d8f7a3;border-radius:99px;transform-origin:left}
   #maskTop,#maskBot{position:absolute;left:-5%;width:110%;height:5.5vh;z-index:3;
     background:#05070a;pointer-events:none}
@@ -64,6 +71,12 @@
     animation:absPop .4s cubic-bezier(.2,1.4,.4,1) both;white-space:nowrap}
   #callBigText.strike{color:#dcf7a8}
   #callBigText.ball{color:#ffb09c}
+  #catchBadge{font-size:clamp(1.15rem,5vw,1.5rem);font-weight:900;letter-spacing:.08em;
+    padding:.32em 1.15em;border-radius:999px;color:#fff;border:2px solid rgba(255,255,255,.75);
+    box-shadow:0 8px 26px rgba(0,0,0,.5);white-space:nowrap;
+    animation:absPop .4s cubic-bezier(.2,1.4,.4,1) both}
+  #catchBadge.caught{background:rgba(38,120,52,.94)}
+  #catchBadge.missed{background:rgba(178,34,28,.94)}
   #absBtn{pointer-events:auto;position:relative;z-index:8;
     min-height:56px;padding:.7rem 1.6rem .75rem;border-radius:18px;cursor:pointer;
     background:rgba(220,247,168,.94);color:#16240f;border:1px solid rgba(255,255,255,.65);
@@ -98,10 +111,13 @@
   #absDim[hidden]{display:none}
   #absDim.on{opacity:1}
   #absVerdict{position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);z-index:20;
-    text-align:center;width:min(94vw,560px);pointer-events:none;text-shadow:0 3px 18px rgba(0,0,0,.75);
-    display:flex;flex-direction:column;align-items:center}
+    text-align:center;width:min(96vw,720px);pointer-events:none;text-shadow:0 3px 18px rgba(0,0,0,.75);
+    display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;
+    gap:.4rem 1.4rem}
   #absVerdict[hidden]{display:none}
-  #absZoneSvg{width:min(46vw,215px);height:auto;filter:drop-shadow(0 6px 22px rgba(0,0,0,.6))}
+  #absZoneSvg{width:min(52vw,300px);height:auto;flex:none;
+    filter:drop-shadow(0 10px 30px rgba(0,0,0,.65))}
+  .absText{display:flex;flex-direction:column;align-items:center;min-width:min(78vw,300px);flex:1 1 280px}
   #absCall{font-size:clamp(2.8rem,12vw,4.8rem);font-weight:900;letter-spacing:.05em;line-height:1.05;
     opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s}
   #absCall.strike{color:#dcf7a8}#absCall.ball{color:#ff9c8a}
@@ -114,13 +130,21 @@
   #absChange.kept{background:rgba(255,255,255,.92);color:#16240f}
   #absCompare{margin-top:.6rem;font-size:.86rem;line-height:1.6;color:#eef4ea;
     opacity:0;transition:opacity .35s}
+  #absLeftLine{margin-top:.55rem;font-size:1.02rem;font-weight:900;color:#ffe9b0;
+    opacity:0;transition:opacity .35s}
+  #absTapHint{margin-top:.7rem;font-size:.82rem;font-weight:700;color:rgba(255,255,255,.75);
+    letter-spacing:.12em;opacity:0;transition:opacity .35s}
+  #absVerdict.final{background:rgba(8,16,12,.88);border:1px solid rgba(255,255,255,.22);
+    border-radius:22px;padding:1.1rem 1.2rem;box-shadow:0 24px 60px rgba(0,0,0,.55);
+    transition:background .4s,border-color .4s}
   #absVerdict .on{opacity:1;transform:none}
   #absViewLabel{position:absolute;top:calc(.8rem + env(safe-area-inset-top,0px));left:.8rem;z-index:20;
     background:rgba(8,14,11,.55);border:1px solid rgba(255,255,255,.18);border-radius:999px;
     padding:.45rem .95rem;font-weight:700;font-size:.88rem;backdrop-filter:blur(8px)}
   #absViewLabel[hidden]{display:none}
   #credit{position:absolute;right:.7rem;bottom:calc(.55rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    z-index:4;font-size:.66rem;line-height:1.5;color:rgba(255,255,255,.6);text-align:right}
+    z-index:4;font-size:.66rem;line-height:1.5;color:rgba(255,255,255,.85);text-align:right;
+    background:rgba(8,14,11,.45);padding:.25rem .55rem;border-radius:10px}
   #credit[hidden]{display:none}
   .card{position:absolute;left:50%;transform:translateX(-50%);z-index:9;width:min(94vw,520px);
     background:rgba(10,18,14,.9);border:1px solid rgba(255,255,255,.16);border-radius:20px;
@@ -143,18 +167,13 @@
     background:rgba(158,217,94,.16);color:#eaf7cf;border-radius:12px;padding:.68rem .9rem;
     font:inherit;font-weight:800;font-size:.92rem;cursor:pointer;min-height:48px}
   #replayBtn:active{transform:scale(.98)}
+  /* ideal replay: no explanatory text -- just the return button, so the
+     ghost mitt, ideal path, own trail, zone frame and sign stay clear */
   #replayHud{position:absolute;left:50%;transform:translateX(-50%);z-index:12;
-    top:calc(4.6rem + env(safe-area-inset-top,0px));
-    width:min(94vw,580px);background:rgba(8,16,11,.88);border:1px solid rgba(158,217,94,.55);
-    border-radius:16px;padding:.7rem .9rem .8rem;backdrop-filter:blur(10px);
-    box-shadow:0 18px 44px rgba(0,0,0,.5);text-align:center}
+    top:calc(.7rem + env(safe-area-inset-top,0px));text-align:center}
   #replayHud[hidden]{display:none}
-  #replayDesc{font-size:.86rem;line-height:1.55;font-weight:700;color:#eef6e6}
-  #replayDesc .legend{display:block;margin-top:.25rem;font-size:.74rem;font-weight:600;color:#b9c9b9}
-  #replayDesc .g{color:#9ed95e}#replayDesc .b{color:#6db3ff}#replayDesc .o{color:#ff9a3d}
-  #replayProg{height:5px;border-radius:99px;background:rgba(255,255,255,.18);margin:.55rem 0 .65rem;overflow:hidden}
-  #replayProgFill{height:100%;width:0;background:#9ed95e;border-radius:99px}
-  #replayReturnBtn{border:0;border-radius:12px;background:#dcf7a8;color:#16240f;font:inherit;
+  #replayReturnBtn{border:1px solid rgba(158,217,94,.75);border-radius:999px;
+    background:rgba(8,16,11,.72);color:#eaf7cf;font:inherit;backdrop-filter:blur(8px);
     font-weight:800;font-size:.92rem;padding:.65rem 1.4rem;min-height:48px;cursor:pointer}
   #replayReturnBtn:active{transform:scale(.97)}
   .resultHead{display:flex;align-items:center;gap:1rem}
@@ -165,20 +184,14 @@
   .scoreBig{flex:none;margin-left:auto;text-align:right}
   .scoreBig .pts{font-size:2.15rem;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
   .scoreBig .of{font-size:.78rem;opacity:.75;font-weight:700}
-  .breakdown{margin-top:.8rem;display:grid;gap:.5rem}
-  .bRow{display:grid;grid-template-columns:6.2rem 1fr 4.6rem;align-items:center;gap:.6rem;font-size:.84rem}
-  .bRow .lab{font-weight:700;color:#dbe7db}
-  .bRow .val{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
-  .bar{height:9px;background:rgba(255,255,255,.14);border-radius:99px;overflow:hidden}
-  .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#9ed95e,#dcf7a8);transition:width .6s ease}
-  .diffLines{margin:.75rem 0 0;padding:.65rem .8rem;background:rgba(255,255,255,.06);border-radius:12px;font-size:.84rem;line-height:1.6}
+  .diffLines{margin:.75rem 0 0;padding:.65rem .8rem;background:rgba(255,255,255,.06);border-radius:12px;font-size:.92rem;line-height:1.6;font-weight:600}
   .diffLines b{color:#eaf7cf;font-variant-numeric:tabular-nums}
   .resultFlex{display:flex;gap:1rem;align-items:flex-start}
   .resultMain{flex:1;min-width:0}
-  #diagram{flex:none;width:108px;text-align:center}
-  #diagram svg{width:108px;height:136px;background:rgba(255,255,255,.05);border-radius:12px}
+  #diagram{flex:none;width:132px;text-align:center}
+  #diagram svg{width:132px;height:166px;background:rgba(255,255,255,.05);border-radius:12px}
   #diagram .cap{font-size:.64rem;color:#b9c9b9;margin-top:.3rem;line-height:1.5}
-  @media (max-width:640px){#diagram{width:86px}#diagram svg{width:86px;height:112px}}
+  @media (max-width:640px){#diagram{width:104px}#diagram svg{width:104px;height:131px}}
   #finalCard{top:50%;transform:translate(-50%,-50%);max-height:min(88dvh,760px);overflow-y:auto;width:min(94vw,560px)}
   #finalCard h2{margin:0;font-size:1.15rem}
   .finalScore{display:flex;align-items:baseline;gap:.8rem;margin:.5rem 0 .2rem}
@@ -219,17 +232,21 @@
     #hudRight{font-size:.74rem;padding:.45rem .55rem;gap:.35rem}
     #hudRight b{font-size:.9rem}
     #signChip{font-size:.76rem}
+    #soundBtn{font-size:.76rem;padding:.45rem .6rem;gap:.35rem}
     #statusChip{display:none}
     #credit{left:.6rem;right:auto;bottom:calc(4.9rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
       font-size:.6rem;background:rgba(8,14,11,.45);padding:.18rem .45rem;border-radius:99px;text-align:left}
-    .bRow{grid-template-columns:5.4rem 1fr 4.2rem}
-    #introCard p{display:none}
+    #introCard p{font-size:.82rem;margin-bottom:.55rem}
     #introCard h1{font-size:1.1rem}
     .rules li{font-size:.82rem}
     #mainBtn{font-size:.98rem;padding:.9rem 1.3rem;white-space:nowrap}
     #mainBtn .key{display:none}
-    #replayHud{top:calc(8.7rem + env(safe-area-inset-top,0px));padding:.6rem .75rem .7rem}
-    #replayDesc{font-size:.8rem}
+    #absVerdict{flex-direction:column;flex-wrap:nowrap;gap:.15rem;width:min(96vw,430px)}
+    #absZoneSvg{width:min(64vw,248px)}
+    .absText{min-width:0;flex:none;width:100%}
+    #absCall{font-size:clamp(2.3rem,11vw,3.2rem)}
+    #absDist{font-size:clamp(1.05rem,5vw,1.35rem)}
+    #absCompare{font-size:.8rem;line-height:1.5;margin-top:.45rem}
     }
 </style>
 </head>
@@ -243,9 +260,12 @@
   </button>
   <div class="chip" id="hudRight">合計 <b id="totalScore">0</b> 点<span style="opacity:.35">|</span>ABS残り <b id="absLeft">2</b> 回</div>
   <div class="chip" id="signChip"><span class="dot"></span><span id="signText">サイン待ち</span><span style="opacity:.35">|</span><span id="pitchCount">0 / 10球</span></div>
+  <button class="chip" id="soundBtn" type="button" aria-pressed="true" aria-label="音（風切り音と捕球音）のオン・オフ">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path class="waves" d="M15 9.5a4 4 0 0 1 0 5"/><path class="waves" d="M17.5 7a7.5 7.5 0 0 1 0 10"/><path class="slash" d="m4 4 16 16"/></svg>
+    <span id="soundBtnText">音 ON</span>
+  </button>
 
-  <div id="phaseBar">
-    <span id="phaseLabel">ミットをスワイプで動かそう</span>
+  <div id="phaseBar" aria-hidden="true">
     <div id="countTrack"><div id="countFill"></div></div>
   </div>
 
@@ -255,12 +275,12 @@
 
   <section class="card" id="introCard">
     <h1>理想のフレーミングに近づけろ</h1>
-    <p>投手はひとり。2025年のBaseball Savant実データから、球速・変化量・リリース位置・回転数・アームアングルの分布で投球を再現する。投球フォームは、両手を頭上へ上げる大きな始動、腰より高いレッグリフト、深いレイバック、左膝の外側への振り下ろしと右足の蹴り上げといった特徴を3Dモデルで再現している。左上のチップから球種を選べる。黄色いサインの場所だけが目安で、サークルがゾーン外のボール球位置にあることもある。捕球はミットの幾何中心ではなく、ウェブ寄り・やや上のポケット中心で受けるのが最適で、採点もポケット中心で測る。</p>
+    <p>スワイプでミットを動かして捕る10球。黄色いサインが目安（ゾーン外のこともある）。球種は左上から選べる。</p>
     <ul class="rules">
-      <li><span class="num">1</span><span><b>低め</b>は地面近くに構えて、捕球まで<b>46〜53cm</b>すくい上げる</span></li>
-      <li><span class="num">2</span><span><b>横の際どい球</b>は外側に構え、捕球前後でゾーンへ<b>約10cm</b>戻す</span></li>
-      <li><span class="num">3</span><span><b>逆球</b>への大きな移動（40cm超）は大減点。捕球後に外へ流れるのも減点</span></li>
-      <li><span class="num">4</span><span>実際の投球はサインの場所から<b>制球分だけばらつく</b>。審判は<b>10%で判定を間違える</b>。ボール判定の文字の下に<b>ABSチャレンジ</b>が<b>2秒だけ</b>出るが、<b>1セット2回まで</b>で、回数が減るのは受理されて検証の結果<b>判定維持</b>だった場合のみ。判定変更に成功しても、審判に拒否されても回数は減らない。遅れるほど拒否される確率が上がる（1%→15%）</span></li>
+      <li><span class="num">1</span><span><b>低め</b>は地面近くに構え、捕球まで<b>46〜53cm</b>すくい上げる</span></li>
+      <li><span class="num">2</span><span><b>横の際どい球</b>は外側に構え、合計<b>約10cm</b>ゾーンへ戻す</span></li>
+      <li><span class="num">3</span><span><b>逆球</b>への大移動と、捕球後に外へ流れるのは減点</span></li>
+      <li><span class="num">4</span><span>審判の誤審もある。ボール判定の直後<b>2秒だけABS</b>可（2回まで、遅いほど拒否されやすい）。枠に少しでも触れればストライク</span></li>
     </ul>
   </section>
 
@@ -270,23 +290,16 @@
       <div id="callBadge" class="strike">ストライク<div id="callSub"></div></div>
       <div class="scoreBig"><div class="pts" id="pitchPts">0</div><div class="of">/ 100点</div></div>
     </div>
-    <div class="breakdown">
-      <div class="bRow"><span class="lab">捕球位置</span><div class="bar"><i id="barCatch"></i></div><span class="val" id="valCatch"></span></div>
-      <div class="bRow"><span class="lab">捕球前の移動</span><div class="bar"><i id="barPre"></i></div><span class="val" id="valPre"></span></div>
-      <div class="bRow"><span class="lab">捕球後の移動</span><div class="bar"><i id="barPost"></i></div><span class="val" id="valPost"></span></div>
-    </div>
     <div class="diffLines" id="diffLines"></div>
     <button id="replayBtn" type="button">▶ 理想リプレイを見る</button>
    </div>
    <div id="diagram">
      <svg id="diagramSvg" viewBox="0 0 108 136" role="img" aria-label="ポケット軌跡図"></svg>
-     <div class="cap">軌跡 青=捕球前 緑=捕球瞬間 橙=捕球後<br>ボール軌道 白→緑→橙 黄=サイン 緑破線=理想</div>
+     <div class="cap">青=捕球前 緑=捕球 橙=捕球後<br>黄=サイン 緑破線=理想</div>
    </div></div>
   </section>
 
   <div id="replayHud" hidden>
-    <div id="replayDesc"></div>
-    <div id="replayProg"><div id="replayProgFill"></div></div>
     <button id="replayReturnBtn" type="button">結果に戻る</button>
   </div>
 
@@ -300,6 +313,7 @@
 
   <div id="callOverlay" hidden>
     <div id="callBigText">ボール</div>
+    <div id="catchBadge" class="caught">✓ 捕球</div>
     <button id="absBtn" type="button" hidden><span id="absBtnLabel">ABSチャレンジ</span><span id="absTimer"><span id="absTimerFill"></span></span></button>
   </div>
   <div id="absReject" hidden><div class="big">審判に拒否された</div><div><span class="sub" id="absRejectSub">チャレンジは認められず、判定維持</span></div></div>
@@ -307,13 +321,17 @@
   <div id="absChallenge" hidden><div class="word">CHALLENGE</div><div class="bar"></div><div class="sub">ABS検証中</div></div>
   <div id="absDim" hidden></div>
   <div id="absVerdict" hidden>
-    <svg id="absZoneSvg" viewBox="0 0 220 252" role="img" aria-label="プレート中央面のストライクゾーンとボール位置"></svg>
-    <div id="absCall">BALL</div>
-    <div id="absDist"></div>
-    <div><span id="absChange">CALL CONFIRMED</span></div>
-    <div id="absCompare"></div>
+    <svg id="absZoneSvg" viewBox="0 0 340 380" role="img" aria-label="プレート中央面のストライクゾーンとボール位置。ボールが枠に触れているかどうかと、枠との距離を表示"></svg>
+    <div class="absText">
+      <div id="absCall">BALL</div>
+      <div id="absDist"></div>
+      <div><span id="absChange">CALL CONFIRMED</span></div>
+      <div id="absCompare"></div>
+      <div id="absLeftLine"></div>
+      <div id="absTapHint">タップで結果へ</div>
+    </div>
   </div>
-  <div id="credit">Pitch data: Baseball Savant (Statcast) 2025<br>投球フォーム関節軌道: <a href="https://github.com/drivelineresearch/openbiomechanics" target="_blank" rel="noopener" style="color:inherit">Driveline OpenBiomechanics</a>（CC BY-NC-SA 4.0・改変）</div>
+  <div id="credit">Pitch data: Baseball Savant 2025／フォーム: <a href="https://github.com/drivelineresearch/openbiomechanics" target="_blank" rel="noopener" style="color:inherit">Driveline OpenBiomechanics</a>（CC BY-NC-SA 4.0・改変）</div>
   <button id="mainBtn" type="button"><span id="mainBtnText">▶ 10球スタート</span><span class="key">スペース</span></button>
 </div>
 
@@ -346,7 +364,9 @@ var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduc
 
 /* ================= constants (feet, Savant-like) ================= */
 var FT_CM=30.48, EYE_CM=75;              /* scoring origin height */
-var ZONE_X_FT=0.708, BALL_R_FT=1.45/12;
+var ZONE_HALF_IN=8.5;                    /* ABS zone width 17in = plate width */
+var BALL_R_IN=1.45;                      /* ball radius, inches */
+var ZONE_X_FT=ZONE_HALF_IN/12, BALL_R_FT=BALL_R_IN/12;
 var CAM={x:0,y:2.95,z:-3.35};           /* catcher eyes ~0.9m, just behind plate */
 var MITT_Z=-1.55;                        /* mitt plane behind plate */
 var MOUND_Z=60.5;                        /* rubber, 18.44m */
@@ -368,13 +388,13 @@ renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.12;
+renderer.toneMappingExposure=1.05;
 glBox.appendChild(renderer.domElement);
 
 var scene=new THREE.Scene();
-scene.background=new THREE.Color(0x101a16);
-scene.fog=new THREE.Fog(0x141f1a,55,150);
-var camera=new THREE.PerspectiveCamera(62,1,0.08,260);
+scene.background=new THREE.Color(0x9fc8e8);   /* daytime sky fallback */
+scene.fog=new THREE.Fog(0xcfe2f0,230,680);    /* light haze on the stands only */
+var camera=new THREE.PerspectiveCamera(62,1,0.08,900);
 camera.position.set(CAM.x,CAM.y,CAM.z);
 var CAM_LOOK=new THREE.Vector3(0,2.05,30);
 camera.lookAt(CAM_LOOK);
@@ -396,18 +416,23 @@ function resize(){
 }
 window.addEventListener('resize',resize);
 
-/* lights */
-scene.add(new THREE.HemisphereLight(0xdfeaf2,0x2c4632,0.75));
-var key=new THREE.DirectionalLight(0xfff2dd,1.15);
-key.position.set(6,26,18);key.castShadow=true;
-key.shadow.mapSize.set(512,512);
-key.shadow.camera.left=-16;key.shadow.camera.right=16;
-key.shadow.camera.top=30;key.shadow.camera.bottom=-10;
-key.shadow.camera.far=80;key.shadow.bias=-0.0004;
-scene.add(key);
-var fill=new THREE.PointLight(0xcfe4ff,0.55,90);fill.position.set(0,17,34);scene.add(fill);
-var rim=new THREE.PointLight(0xffe2b8,0.5,40);rim.position.set(-7,9,-2);scene.add(rim);
-var mittLight=new THREE.PointLight(0xfff0da,1.7,16);mittLight.position.set(-1.5,4.2,-5);scene.add(mittLight);
+/* lights: bright daytime sun from behind-left of the catcher, so the
+   pitcher's front (facing the camera) is lit and his shadow falls
+   away toward centre field; blue-sky / green-ground hemisphere fill */
+scene.add(new THREE.HemisphereLight(0xcfe6ff,0x4a6b3a,0.85));
+var key=new THREE.DirectionalLight(0xfff3e0,1.45);
+key.position.set(-55,95,-25);key.castShadow=true;
+key.shadow.mapSize.set(1024,1024);
+key.shadow.camera.left=-55;key.shadow.camera.right=55;
+key.shadow.camera.top=70;key.shadow.camera.bottom=-25;
+key.shadow.camera.near=20;key.shadow.camera.far=280;
+key.shadow.bias=-0.0005;key.shadow.normalBias=0.02;
+key.target.position.set(0,0,45);
+scene.add(key);scene.add(key.target);
+var fill=new THREE.DirectionalLight(0xdceeff,0.35);
+fill.position.set(45,35,-40);scene.add(fill);
+var rim=new THREE.PointLight(0xffe8c8,0.4,160);rim.position.set(0,28,125);scene.add(rim);
+var mittLight=new THREE.PointLight(0xfff4e0,0.8,16);mittLight.position.set(-1.5,4.2,-5);scene.add(mittLight);
 
 /* ================= procedural textures ================= */
 function canvasTex(w,h,draw,rx,ry){
@@ -428,36 +453,103 @@ function speckle(g,w,h,n,colors,rMin,rMax,aMax){
   g.globalAlpha=1;
 }
 var turfTex=canvasTex(512,512,function(g,w,h){
-  g.fillStyle='#46683a';g.fillRect(0,0,w,h);
-  speckle(g,w,h,12000,['#3c5c31','#527a42','#5d8749','#33502b','#6b9152','#7a8a4d'],1,3,0.5);
-  speckle(g,w,h,2600,['#8a7a4d','#77683f'],1,4,0.16);
-},26,44);
+  g.fillStyle='#4e7d3a';g.fillRect(0,0,w,h);
+  speckle(g,w,h,12000,['#44702f','#5a8c44','#679c4e','#3a6429','#74a858','#86a854'],1,3,0.5);
+  speckle(g,w,h,2200,['#9a8a52','#867844'],1,4,0.14);
+},150,150);
 var dirtTex=canvasTex(256,256,function(g,w,h){
-  g.fillStyle='#8a5f42';g.fillRect(0,0,w,h);
-  speckle(g,w,h,9000,['#7a5236','#9a6c4a','#a97a54','#6b462c','#b98a60'],1,3,0.55);
+  g.fillStyle='#96684a';g.fillRect(0,0,w,h);
+  speckle(g,w,h,9000,['#855a3c','#a57652','#b5855e','#774e32','#c2946a'],1,3,0.55);
 },5,5);
+/* outfield fence padding: deep green panels with seams */
 var padTex=canvasTex(256,256,function(g,w,h){
-  g.fillStyle='#14503a';g.fillRect(0,0,w,h);
-  speckle(g,w,h,5000,['#0f4531','#1a5c42','#124a34'],1,3,0.35);
+  g.fillStyle='#17573c';g.fillRect(0,0,w,h);
+  speckle(g,w,h,5000,['#124a32','#1e6546','#154f36'],1,3,0.35);
   g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=3;
   g.strokeRect(1,1,w-2,h-2);
-  g.strokeStyle='rgba(255,255,255,.07)';g.lineWidth=1;
+  g.strokeStyle='rgba(255,255,255,.08)';g.lineWidth=1;
   g.strokeRect(5,5,w-10,h-10);
-},18,1.6);
-var netTex=canvasTex(128,128,function(g,w,h){
-  g.clearRect(0,0,w,h);
-  g.strokeStyle='rgba(8,10,9,.92)';g.lineWidth=2;
-  for(var i=0;i<=w;i+=16){
-    g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();
-    g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke();
+},36,1.2);
+/* sky dome: gradient + soft painted clouds (canvas top = zenith,
+   canvas middle = horizon) */
+var skyTex=canvasTex(1024,512,function(g,w,h){
+  var gr=g.createLinearGradient(0,0,0,h);
+  gr.addColorStop(0,'#1f5aa0');gr.addColorStop(0.22,'#3d84c4');
+  gr.addColorStop(0.38,'#69aede');gr.addColorStop(0.48,'#a5d2ee');
+  gr.addColorStop(0.525,'#d8eef8');gr.addColorStop(0.57,'#cfe0d8');
+  gr.addColorStop(1,'#9db8a4');
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+  function cloud(cx,cy,s,a){
+    for(var i=0;i<14;i++){
+      var ex=cx+(Math.random()-0.5)*s*2.4,ey=cy+(Math.random()-0.5)*s*0.55;
+      var er=s*(0.35+Math.random()*0.6);
+      var rg=g.createRadialGradient(ex,ey,0,ex,ey,er);
+      rg.addColorStop(0,'rgba(255,255,255,'+a+')');
+      rg.addColorStop(1,'rgba(255,255,255,0)');
+      g.fillStyle=rg;g.beginPath();
+      g.ellipse(ex,ey,er*1.7,er*0.62,0,0,Math.PI*2);g.fill();
+    }
   }
-},46,10);
-var wallTex=canvasTex(256,256,function(g,w,h){
-  g.fillStyle='#b7bab0';g.fillRect(0,0,w,h);
-  speckle(g,w,h,4200,['#a9aca2','#c3c6bc','#9fa297'],1,3,0.3);
-  g.strokeStyle='rgba(60,64,58,.5)';g.lineWidth=2;
-  g.beginPath();g.moveTo(0,0);g.lineTo(0,h);g.stroke();
-},10,1);
+  for(var ci=0;ci<10;ci++)
+    cloud(60+Math.random()*(w-120),h*(0.20+Math.random()*0.24),
+      12+Math.random()*16,0.30+Math.random()*0.28);
+  for(var cj=0;cj<4;cj++)   /* low cloud bank near the horizon */
+    cloud(40+Math.random()*(w-80),h*(0.44+Math.random()*0.05),
+      18+Math.random()*18,0.42);
+},1,1);
+/* crowd: blue seats mostly covered by speckled spectators + aisles */
+var crowdTex=canvasTex(256,256,function(g,w,h){
+  g.fillStyle='#24466e';g.fillRect(0,0,w,h);
+  var shirts=['#c9c2b2','#86a2bc','#8a2f28','#24426e','#c99a34','#426e42',
+    '#b09a7c','#5e3656','#282e36','#bcccd8','#7c96ac','#6e422a'];
+  for(var i=0;i<1500;i++){
+    g.globalAlpha=0.65+Math.random()*0.35;
+    g.fillStyle=shirts[(Math.random()*shirts.length)|0];
+    var r=1.6+Math.random()*2.1;
+    g.beginPath();g.ellipse(Math.random()*w,Math.random()*h,r,r*0.8,0,0,Math.PI*2);g.fill();
+  }
+  g.globalAlpha=0.5;g.fillStyle='#1c3858';
+  for(var ax=0;ax<w;ax+=64)g.fillRect(ax,0,7,h);      /* aisles */
+  g.globalAlpha=0.35;
+  for(var ry=0;ry<h;ry+=16)g.fillRect(0,ry,w,2);      /* seat rows */
+  g.globalAlpha=1;
+},40,2);
+/* light-tower lamp bank: glass lamps in a dark frame (daytime: off) */
+var lampTex=canvasTex(256,128,function(g,w,h){
+  g.fillStyle='#2c343a';g.fillRect(0,0,w,h);
+  for(var row=0;row<3;row++)for(var col=0;col<6;col++){
+    var cx=24+col*42,cy=24+row*40;
+    var rg=g.createRadialGradient(cx-4,cy-5,1,cx,cy,16);
+    rg.addColorStop(0,'#ffffff');rg.addColorStop(0.55,'#d9e6ee');
+    rg.addColorStop(1,'#8fa8ba');
+    g.fillStyle=rg;g.beginPath();g.arc(cx,cy,15,0,Math.PI*2);g.fill();
+    g.strokeStyle='#161c20';g.lineWidth=3;g.stroke();
+  }
+},1,1);
+/* scoreboard face: dot-matrix style panels, no text or logos */
+var scoreTex=canvasTex(512,192,function(g,w,h){
+  g.fillStyle='#101c2c';g.fillRect(0,0,w,h);
+  g.strokeStyle='rgba(140,180,220,.35)';g.lineWidth=2;
+  g.strokeRect(6,6,w-12,h-12);
+  function dots(x0,y0,cols,rows,color){
+    g.fillStyle=color;
+    for(var r=0;r<rows;r++)for(var c=0;c<cols;c++){
+      if(Math.random()<0.32)continue;
+      g.globalAlpha=0.55+Math.random()*0.45;
+      g.beginPath();g.arc(x0+c*11,y0+r*11,3.2,0,Math.PI*2);g.fill();
+    }
+    g.globalAlpha=1;
+  }
+  dots(26,26,15,6,'#ffc95e');dots(26,112,15,5,'#7dd87d');
+  dots(322,26,15,6,'#7dd87d');dots(322,112,15,5,'#ffc95e');
+  /* centre diamond diagram */
+  g.strokeStyle='#9fd8a8';g.lineWidth=3;g.beginPath();
+  g.moveTo(256,34);g.lineTo(306,92);g.lineTo(256,150);g.lineTo(206,92);
+  g.closePath();g.stroke();
+  [[256,34],[306,92],[256,150],[206,92]].forEach(function(p){
+    g.fillStyle='#eef4ea';g.fillRect(p[0]-6,p[1]-6,12,12);});
+  g.fillStyle='#ffc95e';g.beginPath();g.arc(256,92,6,0,Math.PI*2);g.fill();
+},1,1);
 var leatherTex=canvasTex(512,512,function(g,w,h){
   var gr=g.createLinearGradient(0,0,w,h);
   gr.addColorStop(0,'#b06a2e');gr.addColorStop(0.5,'#96531f');gr.addColorStop(1,'#743d14');
@@ -517,122 +609,227 @@ function plane(w,h,m,x,y,z,rx,ry,parent){
   (parent||scene).add(ms);return ms;
 }
 
-/* ================= indoor bullpen ================= */
-(function buildRoom(){
-  var turf=plane(46,104,mat({map:turfTex,color:0xaebba4,roughness:0.96}),0,0,42,-Math.PI/2,0);
-  turf.receiveShadow=true;
-  /* mowing stripes */
-  var stripeM=mat({color:0xffffff,transparent:true,opacity:0.05,roughness:1});
-  for(var i=0;i<7;i+=2)plane(6.6,104,stripeM,-19.8+i*6.6,0.012,42,-Math.PI/2,0);
-  /* dirt around home + mound */
-  var dirtM=mat({map:dirtTex,roughness:1});
-  var homeDirt=new THREE.Mesh(new THREE.CircleGeometry(4.6,40),dirtM);
-  homeDirt.rotation.x=-Math.PI/2;homeDirt.position.set(0,0.02,-0.6);
-  homeDirt.scale.set(1,0.82,1);homeDirt.receiveShadow=true;scene.add(homeDirt);
-  var mound=new THREE.Mesh(new THREE.CylinderGeometry(7.6,9.2,0.85,40),dirtM);
-  mound.position.set(0,0.1,MOUND_Z);mound.scale.set(1.25,1,0.72);
-  mound.receiveShadow=true;scene.add(mound);
-  var moundTop=new THREE.Mesh(new THREE.CircleGeometry(7.6,40),dirtM);
+/* ================= outdoor stadium (daytime) =================
+   Catcher POV looking out to centre field, compressed for readability:
+   grass with mowing stripes, dirt cutouts + basepaths, foul lines,
+   outfield fence arc with warning track, a dark batter's eye directly
+   behind the pitcher (white uniform / white ball stay readable
+   against it), tiered crowd stands, scoreboard, flags, trees and
+   light towers under a blue sky dome. Game elements (zone frame,
+   sign, trails) sit in front of all of this, unchanged. */
+(function buildStadium(){
+  /* sky dome */
+  var sky=new THREE.Mesh(new THREE.SphereGeometry(620,32,16),
+    new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,
+      fog:false,depthWrite:false,toneMapped:false}));
+  sky.position.set(0,0,40);sky.frustumCulled=false;scene.add(sky);
+
+  var grassM=mat({map:turfTex,color:0xd6e4ca,roughness:0.96});
+  var stripeM=mat({color:0xffffff,transparent:true,opacity:0.09,
+    roughness:1,depthWrite:false});
+  var dirtM=mat({map:dirtTex,color:0xcdb49c,roughness:1});
+  var trackM=mat({map:dirtTex,color:0xbfa184,roughness:1,side:THREE.DoubleSide});
+  var lineM=mat({color:0xf4f4ec,roughness:0.8});
+  var padM=mat({map:padTex,roughness:0.9,side:THREE.DoubleSide});
+  var eyeM=mat({map:padTex,color:0x7d9a86,roughness:0.95});
+  var concreteM=mat({color:0xb9bcb2,roughness:0.95,side:THREE.DoubleSide});
+  var creamM=mat({color:0xe3ddcc,roughness:0.9,side:THREE.DoubleSide});
+  var navyM=mat({color:0x1d3a5c,roughness:0.85,side:THREE.DoubleSide});
+  var slateM=mat({color:0x3d5a74,roughness:0.8,side:THREE.DoubleSide});
+  var steelM=mat({color:0x6a767e,roughness:0.45,metalness:0.55});
+  var yellowM=mat({color:0xf2c230,roughness:0.6,side:THREE.DoubleSide});
+  var crowdM=mat({map:crowdTex,color:0xc4ced8,roughness:0.95,side:THREE.DoubleSide});
+  var treeM=mat({color:0x2c5a34,roughness:1});
+  var treeM2=mat({color:0x38704a,roughness:1});
+  var trunkM=mat({color:0x5a4632,roughness:1});
+
+  /* curved wall segment facing home (cylinder theta 0 = +z, centre field) */
+  function arcWall(r,h,y,m,half){
+    var ms=new THREE.Mesh(
+      new THREE.CylinderGeometry(r,r,h,56,1,true,-half,half*2),m);
+    ms.position.y=y;scene.add(ms);return ms;
+  }
+  /* flat arc band on the ground, centred on home plate */
+  function arcBand(rIn,rOut,half,y,m){
+    var s=new THREE.Shape();
+    s.absarc(0,0,rOut,Math.PI/2-half,Math.PI/2+half,false);
+    s.absarc(0,0,rIn,Math.PI/2+half,Math.PI/2-half,true);
+    s.closePath();
+    var ms=new THREE.Mesh(new THREE.ShapeGeometry(s,40),m);
+    ms.rotation.x=Math.PI/2;ms.position.y=y;scene.add(ms);return ms;
+  }
+  function dirtCircle(r,x,z,y){
+    var ms=new THREE.Mesh(new THREE.CircleGeometry(r,36),dirtM);
+    ms.rotation.x=-Math.PI/2;ms.position.set(x,y||0.025,z);
+    ms.receiveShadow=true;scene.add(ms);return ms;
+  }
+  function dirtStrip(x1,z1,x2,z2,w){
+    var dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
+    var ms=box(w,0.03,len,dirtM,(x1+x2)/2,0.026,(z1+z2)/2);
+    ms.rotation.y=Math.atan2(dx,dz);ms.receiveShadow=true;return ms;
+  }
+
+  /* grass + mowing stripes running out to centre field */
+  var ground=plane(760,760,grassM,0,0,150,-Math.PI/2,0);
+  ground.receiveShadow=true;
+  for(var si=-8;si<=8;si+=2){
+    var stripe=plane(19,440,stripeM,si*19,0.012,135,-Math.PI/2,0);
+    stripe.renderOrder=1;
+  }
+  /* slightly darker infield grass arc */
+  arcBand(84,96,0.98,0.014,mat({color:0x2e5c26,transparent:true,
+    opacity:0.20,roughness:1,side:THREE.DoubleSide,depthWrite:false}));
+
+  /* dirt: home circle, mound, base cutouts + basepaths */
+  var homeDirt=dirtCircle(5.2,0,-0.6,0.02);homeDirt.scale.set(1,0.82,1);
+  var mound=new THREE.Mesh(new THREE.CylinderGeometry(8.6,9.6,0.85,44),dirtM);
+  mound.position.set(0,0.1,MOUND_Z);
+  mound.receiveShadow=true;mound.castShadow=true;scene.add(mound);
+  var moundTop=new THREE.Mesh(new THREE.CircleGeometry(8.6,44),dirtM);
   moundTop.rotation.x=-Math.PI/2;moundTop.position.set(0,0.535,MOUND_Z);
-  moundTop.scale.set(1.25,0.72,1);moundTop.receiveShadow=true;scene.add(moundTop);
+  moundTop.receiveShadow=true;scene.add(moundTop);
   box(2,0.09,0.55,mat({color:0xf2f2ee,roughness:0.6}),0,0.56,MOUND_Z); /* rubber */
-  /* home plate pentagon */
+  var basePts=[[63.6,63.6],[0,127.3],[-63.6,63.6]];
+  basePts.forEach(function(p){
+    dirtCircle(6.5,p[0],p[1]);
+    var base=box(1.5,0.35,1.5,lineM,p[0],0.18,p[1]);
+    base.rotation.y=Math.PI/4;base.castShadow=true;
+  });
+  dirtStrip(0,4,58,63.6,2.3);dirtStrip(58,63.6,0,121,2.3);
+  dirtStrip(0,121,-58,63.6,2.3);dirtStrip(-58,63.6,0,4,2.3);
+  /* foul lines out to the poles */
+  [-1,1].forEach(function(s){
+    var fl=box(0.45,0.03,215,lineM,s*76,0.04,76);
+    fl.rotation.y=s*Math.PI/4;fl.receiveShadow=true;
+  });
+  /* home plate pentagon + batter boxes */
   var ps=new THREE.Shape();
   ps.moveTo(-ZONE_X_FT,0.71);ps.lineTo(ZONE_X_FT,0.71);ps.lineTo(ZONE_X_FT,-0.2);
   ps.lineTo(0,-0.91);ps.lineTo(-ZONE_X_FT,-0.2);ps.closePath();
   var plate=new THREE.Mesh(new THREE.ExtrudeGeometry(ps,{depth:0.07,bevelEnabled:false}),
     mat({color:0xf4f4f0,roughness:0.55}));
   plate.rotation.x=Math.PI/2;plate.position.set(0,0.075,0);scene.add(plate);
-  /* batter box lines */
-  var lineM=mat({color:0xf0f0e8,roughness:0.8});
   [-1,1].forEach(function(s){
     box(0.16,0.025,6,lineM,s*3.05,0.035,0);
     box(0.16,0.025,6,lineM,s*1.12,0.035,0);
     box(2.1,0.025,0.16,lineM,s*2.08,0.035,3);
     box(2.1,0.025,0.16,lineM,s*2.08,0.035,-3);
   });
-  /* two decorative balls on the turf (as in the reference) */
+  /* two decorative balls on the grass */
   [[4.6,7.5],[-5.4,11]].forEach(function(p){
     var b=new THREE.Mesh(new THREE.SphereGeometry(BALL_R_FT,20,14),
       mat({map:ballTex,roughness:0.55}));
     b.position.set(p[0],BALL_R_FT,p[1]);b.rotation.set(1.2,p[0],0.4);
     b.castShadow=true;scene.add(b);
   });
-  /* walls: green pads below, pale wall + windows above, black net in front */
-  var padM=mat({map:padTex,roughness:0.9});
-  var wallM=mat({map:wallTex,roughness:0.95});
-  var netM=new THREE.MeshBasicMaterial({map:netTex,transparent:true,side:THREE.DoubleSide,
-    alphaTest:0.35,opacity:0.9});
+
+  /* warning track, outfield fence + yellow top rail, concrete apron */
+  arcBand(185,200,0.95,0.02,trackM);
+  arcWall(200,13,6.5,padM,0.92);
+  arcWall(200,0.55,13.25,yellowM,0.92);
+  arcBand(200,216,0.95,0.016,concreteM);
+  /* plain coloured ad panels + white distance-style panels (no text) */
+  var adCols=[0x1d3a5c,0x6e2a30,0x1f5f5b,0xe3ddcc];
+  [-0.72,-0.44,0.44,0.72].forEach(function(th,i){
+    var ad=plane(27,8.5,mat({color:adCols[i],roughness:0.85,
+      side:THREE.DoubleSide}),
+      Math.sin(th)*199.3,6.3,Math.cos(th)*199.3,0,th+Math.PI);
+    ad.receiveShadow=false;
+  });
+  [-0.24,0.24].forEach(function(th){
+    plane(10,5,creamM,Math.sin(th)*199.3,8.6,Math.cos(th)*199.3,0,th+Math.PI);
+  });
+  /* foul poles */
   [-1,1].forEach(function(s){
-    var pad=plane(96,10.5,padM,s*17.5,5.25,40,0,s>0?-Math.PI/2:Math.PI/2);
-    pad.receiveShadow=true;
-    plane(96,16,wallM,s*17.7,18.5,40,0,s>0?-Math.PI/2:Math.PI/2);
-    var net=plane(96,20,netM,s*16.7,10,40,0,s>0?-Math.PI/2:Math.PI/2);
-    net.renderOrder=3;
-    /* window band on the right wall, dark glass panels on the left */
-    for(var wz=0;wz<7;wz++){
-      var win=plane(8.6,5.4,mat({color:s>0?0x39566e:0x2c3a34,roughness:0.25,metalness:0.35,
-        emissive:s>0?0x16283a:0x0a120e}),s*17.55,19.5,2+wz*12.4,0,s>0?-Math.PI/2:Math.PI/2);
-      win.material.side=THREE.DoubleSide;
-    }
-    /* columns */
-    for(var cz=0;cz<6;cz++)
-      box(0.7,27,0.7,mat({color:0x1c2420,roughness:0.7,metalness:0.4}),s*17.1,13.5,-2+cz*17);
+    var th=s*0.92,px=Math.sin(th)*200,pz=Math.cos(th)*200;
+    var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.55,48,10),yellowM);
+    pole.position.set(px,24,pz);scene.add(pole);
+    var wing=box(4.5,20,0.25,yellowM,
+      px-Math.sign(th)*Math.cos(th)*2.2,34,pz+Math.sign(th)*Math.sin(th)*2.2);
+    wing.rotation.y=th;
   });
-  /* far wall */
-  plane(36,16,wallM,0,18.5,88,0,Math.PI);
-  var farPad=plane(36,10.5,padM,0,5.25,88,0,Math.PI);farPad.receiveShadow=true;
-  plane(36,20,netM,0,10,86.8,0,Math.PI).renderOrder=3;
-  /* door + clock + electrical boxes on far wall */
-  box(3.4,7.6,0.25,mat({color:0x5d6d66,roughness:0.7,metalness:0.3}),-9.5,3.8,87.8);
-  box(0.18,0.18,0.18,mat({color:0xd8d8d0,metalness:0.8,roughness:0.3}),-8.2,3.9,87.6);
-  var clock=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,0.16,28),
-    mat({color:0xf0f0e8,roughness:0.5}));
-  clock.rotation.x=Math.PI/2;clock.position.set(3.6,17.5,87.7);scene.add(clock);
-  var rim2=new THREE.Mesh(new THREE.TorusGeometry(1.05,0.09,8,28),
-    mat({color:0x2c3430,roughness:0.5,metalness:0.5}));
-  rim2.position.copy(clock.position);scene.add(rim2);
-  var handM=mat({color:0x22282a});
-  var h1=box(0.09,0.72,0.05,handM,3.6,17.82,87.58);h1.rotation.z=0.5;
-  var h2=box(0.09,0.95,0.05,handM,3.82,17.42,87.58);h2.rotation.z=-1.9;
-  box(1.7,2.3,0.5,mat({color:0x707a72,roughness:0.6,metalness:0.4}),-2.6,15.5,87.7);
-  box(1.7,2.3,0.5,mat({color:0x646e66,roughness:0.6,metalness:0.4}),-0.7,15.5,87.7);
-  /* wall fan, left */
-  var fan=new THREE.Group();fan.position.set(-17,15.5,52);fan.rotation.y=Math.PI/2;scene.add(fan);
-  var fring=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.09,8,26),
-    mat({color:0x39423e,metalness:0.5,roughness:0.5}));fan.add(fring);
-  for(var fb=0;fb<3;fb++){
-    var blade=box(0.55,1.25,0.06,mat({color:0x59645e,metalness:0.4,roughness:0.5}),
-      Math.sin(fb*2.09)*0.62,Math.cos(fb*2.09)*0.62,0,fan);
-    blade.rotation.z=-fb*2.09+0.5;
-  }
-  /* ceiling: dark deck, trusses, fluorescent rows */
-  plane(38,104,mat({color:0x141a17,roughness:0.95}),0,26.5,42,Math.PI/2,0);
-  var steel=mat({color:0x232b27,roughness:0.55,metalness:0.55});
-  for(var tz=0;tz<7;tz++){
-    box(35,0.55,0.55,steel,0,25.8,-2+tz*15);
-    box(35,0.32,0.32,steel,0,24.6,-2+tz*15);
-    for(var tx=-3;tx<=3;tx+=2){
-      var diag=box(0.2,1.5,0.2,steel,tx*4.6,25.2,-2+tz*15);
-      diag.rotation.z=(tx%2?0.65:-0.65);
-    }
-  }
-  [-11,-3.7,3.7,11].forEach(function(lx){
-    box(0.3,0.3,96,steel,lx,25.4,42);
-    for(var lz=0;lz<9;lz+=2){
-      var tube=box(0.34,0.14,12.5,new THREE.MeshStandardMaterial({color:0xffffff,
-        emissive:0xeaf4ff,emissiveIntensity:1.6,roughness:0.4}),lx,25.15,2+lz*10.5);
-      tube.castShadow=false;
-    }
+
+  /* batter's eye: plain dark green wall behind the pitcher */
+  box(66,36,3,eyeM,0,18,209);
+  box(66,1.4,3.6,mat({color:0x1e4a2c,roughness:0.95}),0,36.5,209);
+  [-1,1].forEach(function(s){
+    var wingE=box(15,30,2.6,eyeM,s*38,15,205.5);
+    wingE.rotation.y=-s*0.38;
   });
-  /* blue ball basket near far wall */
-  var basket=box(2.4,1.7,1.7,mat({color:0x2456a8,roughness:0.7}),8.6,0.85,80);
-  basket.castShadow=true;
-  for(var bb=0;bb<5;bb++){
-    var bs=new THREE.Mesh(new THREE.SphereGeometry(BALL_R_FT,14,10),
-      mat({map:ballTex,roughness:0.6}));
-    bs.position.set(7.9+ (bb%3)*0.7,1.85,79.7+((bb/3)|0)*0.6);scene.add(bs);
+
+  /* trees peeking over / beside the batter's eye and fence */
+  function tree(x,z,s){
+    var trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.5*s,0.8*s,9*s,7),trunkM);
+    trunk.position.set(x,4.5*s,z);scene.add(trunk);
+    [[0,13,0,7.5],[4.5,10.5,1,5.5],[-4.5,11,-1,6],[1.5,16.5,-1.5,5.5]]
+      .forEach(function(o,i){
+        var blob=new THREE.Mesh(new THREE.SphereGeometry(o[3]*s,12,9),
+          i%2?treeM2:treeM);
+        blob.position.set(x+o[0]*s,o[1]*s,z+o[2]*s);
+        blob.scale.y=0.82;scene.add(blob);
+      });
   }
+  tree(-26,218,1.15);tree(2,221,1.3);tree(28,218,1.1);
+  [-0.52,-0.70,-0.88,0.52,0.70,0.88].forEach(function(th){
+    tree(Math.sin(th)*220,Math.cos(th)*220,1.05+Math.abs(th)*0.35);
+  });
+
+  /* grandstand bowl: base wall, two crowd tiers, fascia, roof */
+  arcWall(214,13,6.5,concreteM,0.95);
+  var lower=new THREE.Mesh(
+    new THREE.CylinderGeometry(233,214,22,56,1,true,-0.95,1.9),crowdM);
+  lower.position.y=24;scene.add(lower);
+  arcWall(234.5,4.5,37.2,creamM,0.95);
+  arcWall(234.8,1.1,35.4,navyM,0.95);
+  var upper=new THREE.Mesh(
+    new THREE.CylinderGeometry(259,240,22,56,1,true,-0.95,1.9),crowdM);
+  upper.position.y=50;scene.add(upper);
+  var roof=new THREE.Mesh(
+    new THREE.CylinderGeometry(266,252,5,56,1,true,-0.95,1.9),slateM);
+  roof.position.y=63.5;scene.add(roof);
+  arcWall(266,2.2,66.8,navyM,0.95);
+  [-0.8,-0.55,0.55,0.8].forEach(function(th){
+    var col=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.6,40,8),concreteM);
+    col.position.set(Math.sin(th)*247,20,Math.cos(th)*247);scene.add(col);
+  });
+  /* pennant flags along the roof rim */
+  var flagCols=[0xc23b32,0xf2c230,0x2a5f9e,0xe8e4da,0x2e7d4f];
+  for(var fi=0;fi<9;fi++){
+    var fth=-0.72+fi*0.18;
+    var fx=Math.sin(fth)*264,fz=Math.cos(fth)*264;
+    var fpole=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,11,6),steelM);
+    fpole.position.set(fx,71.5,fz);scene.add(fpole);
+    var flag=plane(7,3.1,mat({color:flagCols[fi%5],roughness:0.85,
+      side:THREE.DoubleSide}),
+      fx+Math.cos(fth)*3.5,74.6,fz-Math.sin(fth)*3.5,0,fth);
+    flag.rotation.z=0.05;
+  }
+
+  /* centre-field scoreboard above the batter's eye */
+  [-28,28].forEach(function(x){box(3,36,3,steelM,x,42,250);});
+  box(88,31,4,navyM,0,73,252);
+  box(90,2,5,slateM,0,89.5,252);
+  plane(84,28,new THREE.MeshBasicMaterial({map:scoreTex,toneMapped:false}),
+    0,73,249.9,0,Math.PI);
+
+  /* light towers: tapered pole + lamp bank aimed at home plate */
+  function lightTower(x,z,h){
+    var pole=new THREE.Mesh(
+      new THREE.CylinderGeometry(0.7,1.5,h,10),steelM);
+    pole.position.set(x,h/2,z);scene.add(pole);
+    box(9,1.2,3,steelM,x,h+0.6,z);
+    var head=new THREE.Group();
+    head.position.set(x,h+7,z);
+    head.rotation.y=Math.atan2(x,z);
+    scene.add(head);
+    box(27,13.5,1.1,mat({color:0x2c343a,roughness:0.6,metalness:0.4}),
+      0,0,0,head);
+    var lamps=plane(25.5,12.2,new THREE.MeshBasicMaterial({map:lampTex}),
+      0,0,-0.62,0,Math.PI,head);
+    lamps.rotation.x=0.10;
+  }
+  lightTower(-64,196,88);lightTower(64,196,88);
+  lightTower(-148,148,96);lightTower(148,148,96);
 })();
 
 /* ================= catcher's mitt (photo sprite) =================
@@ -691,7 +888,7 @@ function deformMitt(close){
   mittShade.position.set(0.014,-0.016,0.038);mittShade.visible=false;
   mittShade.renderOrder=4;mittInner.add(mittShade);
   var mittMesh=new THREE.Mesh(mittGeo,new THREE.MeshBasicMaterial({
-    map:tex,color:0xf2e6d4,transparent:true,alphaTest:0.06,toneMapped:false,
+    map:tex,color:0xf8f0e2,transparent:true,alphaTest:0.06,toneMapped:false,
     depthWrite:true,side:THREE.DoubleSide}));
   mittMesh.visible=false;mittMesh.renderOrder=5;mittInner.add(mittMesh);
   deformMitt(0);
@@ -1032,32 +1229,50 @@ function posePitcher(ph,hand,armAngleDeg){
 
 /* ================= ball / zone / sign ================= */
 var ball=new THREE.Mesh(new THREE.SphereGeometry(BALL_R_FT*1.28,28,20),
-  mat({map:ballTex,roughness:0.5}));
-ball.visible=false;scene.add(ball);   /* slight size exaggeration, no shadow (reference) */
+  mat({map:ballTex,roughness:0.5,emissive:0xffffff,emissiveIntensity:0.15}));
+ball.visible=false;ball.castShadow=true;scene.add(ball);
+  /* slight size exaggeration; faint emissive + real shadow keep the
+     white ball readable against sky, stands and grass alike */
 var zoneGroup=new THREE.Group();scene.add(zoneGroup);
 var zoneFill=null,zoneLines=null;
 function buildZone(topFt,botFt){
   while(zoneGroup.children.length)zoneGroup.remove(zoneGroup.children[0]);
   var w=ZONE_X_FT*2,h=topFt-botFt,cy=(topFt+botFt)/2;
   zoneFill=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
-    new THREE.MeshBasicMaterial({color:0xd8f7a3,transparent:true,opacity:0.055,
+    new THREE.MeshBasicMaterial({color:0xd8f7a3,transparent:true,opacity:0.08,
       side:THREE.DoubleSide,depthWrite:false}));
   zoneFill.position.set(0,cy,0);zoneFill.renderOrder=4;zoneGroup.add(zoneFill);
   var pts=[[-ZONE_X_FT,botFt],[ZONE_X_FT,botFt],[ZONE_X_FT,topFt],[-ZONE_X_FT,topFt],[-ZONE_X_FT,botFt]]
     .map(function(p){return new THREE.Vector3(p[0],p[1],0)});
   zoneLines=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
-    new THREE.LineDashedMaterial({color:0xffffff,transparent:true,opacity:0.55,
+    new THREE.LineDashedMaterial({color:0xffffff,transparent:true,opacity:0.9,
       dashSize:0.16,gapSize:0.12}));
   zoneLines.computeLineDistances();zoneLines.renderOrder=5;zoneGroup.add(zoneLines);
 }
 buildZone(3.35,1.55);
+/* Strike-zone frame visibility: shown while the sign is up and the
+   catcher sets up, faded out as soon as the delivery starts (windup
+   through flight), then faded back in after the catch so the result
+   card, ideal replay and ABS verdict can be read against it. The
+   sign marker is separate and keeps its own show/hide timing. */
+var zoneAlpha=1;
+function applyZoneAlpha(){
+  if(zoneFill)zoneFill.material.opacity=0.08*zoneAlpha;
+  if(zoneLines)zoneLines.material.opacity=0.9*zoneAlpha;
+  zoneGroup.visible=zoneAlpha>0.01&&!absOpen;
+}
 /* sign marker: the only guide (ring + dot at the called location) */
 var signGroup=new THREE.Group();scene.add(signGroup);
+/* dark backing ring so the yellow sign reads against bright grass/sky */
+var signRingBack=new THREE.Mesh(new THREE.TorusGeometry(0.30,0.048,8,36),
+  new THREE.MeshBasicMaterial({color:0x14200f,transparent:true,opacity:0.45}));
+signRingBack.position.z=-0.012;
 var signRing=new THREE.Mesh(new THREE.TorusGeometry(0.30,0.028,8,36),
   new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:0.95}));
 var signDot=new THREE.Mesh(new THREE.CircleGeometry(0.075,20),
   new THREE.MeshBasicMaterial({color:0xffd166}));
-signGroup.add(signRing);signGroup.add(signDot);signGroup.visible=false;
+signGroup.add(signRingBack);signGroup.add(signRing);signGroup.add(signDot);
+signGroup.visible=false;
 /* Pocket-centre trail, drawn live on the play screen as the mitt moves:
    a simple translucent ribbon on the plate plane (behind the mitt, so it
    never covers the mitt or the zone frame), blue before the catch, green
@@ -1100,7 +1315,7 @@ function updateTrail(){
    flight path can be read against the mitt trail (blue/orange) */
 var ballTrailPts=[],ballTrailCols=[];
 var ballTrail=new THREE.Line(new THREE.BufferGeometry(),
-  new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0.55,
+  new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0.72,
     depthWrite:false}));
 ballTrail.renderOrder=6;ballTrail.frustumCulled=false;scene.add(ballTrail);
 /* phase colours shared by ball + mitt trails:
@@ -1129,21 +1344,177 @@ function clearBallTrail(){
 var catchMarker=new THREE.Mesh(new THREE.SphereGeometry(0.14,18,12),
   new THREE.MeshBasicMaterial({color:0x8dff40,transparent:true,opacity:0.95}));
 catchMarker.renderOrder=8;catchMarker.visible=false;scene.add(catchMarker);
-/* ABS zone box + trajectory */
+/* expanding ring at the pocket (catch, green) or at the ball's plate
+   position (miss, red) so the outcome reads at a glance */
+var catchFlash=new THREE.Mesh(new THREE.RingGeometry(0.34,0.44,48),
+  new THREE.MeshBasicMaterial({color:0x8dff40,transparent:true,opacity:0,
+    side:THREE.DoubleSide,depthWrite:false,depthTest:false}));
+catchFlash.renderOrder=9;catchFlash.visible=false;scene.add(catchFlash);
+var catchFlashStart=0;
+function showCatchFlash(ok,cm){
+  catchFlash.material.color.setHex(ok?0x8dff40:0xff5040);
+  catchFlash.position.set(cm.x/FT_CM,EYE_CM/FT_CM+cm.y/FT_CM,0.10);
+  catchFlash.scale.setScalar(reduced?1.15:0.6);
+  catchFlash.material.opacity=0.95;
+  catchFlash.visible=true;catchFlashStart=performance.now();
+}
+/* ================= ABS measurement (single source of truth) =================
+   The ABS zone is a flat 2D rectangle at the middle plane of the plate:
+   17in wide, from 27% to 53.5% of the batter's height. A pitch is a
+   strike if the BALL touches the frame at all -- the centre may sit
+   outside the rectangle as long as the ball's radius (1.45in) reaches
+   it. Judgement, the inches off/inside readout, the 3D replay markers
+   and the 2D verdict panel are ALL derived from absMeasureFor() so
+   they can never disagree.
+   dCenterIn: signed distance from the ball CENTRE to the rectangle
+     (>0 outside, <0 inside by that depth). Outside a corner this is
+     the Euclidean distance to the corner point, NOT the larger of the
+     x/y overhangs -- a ball 1.2in beyond the side and 1.2in beyond
+     the top is 1.70in from the frame and does not touch it, even
+     though each overhang alone is under the radius.
+   edgeIn = dCenterIn - ball radius: the signed shortest distance
+     between the ball's edge and the frame. >0 = inches off (ball),
+     <=0 = touching/overlapping by |edgeIn| inches (strike). */
+function absMeasureFor(xFt,zFt,topFt,botFt){
+  var xIn=xFt*12,zIn=zFt*12,topIn=topFt*12,botIn=botFt*12;
+  var hw=ZONE_HALF_IN,cyIn=(topIn+botIn)/2,hh=(topIn-botIn)/2;
+  var qx=Math.abs(xIn)-hw,qy=Math.abs(zIn-cyIn)-hh;
+  var ox=Math.max(qx,0),oy=Math.max(qy,0);
+  var outsideIn=Math.hypot(ox,oy);
+  var depthIn=(qx<0&&qy<0)?Math.min(-qx,-qy):0;
+  var dCenterIn=outsideIn>0?outsideIn:-depthIn;
+  /* nearest point on the frame (scene inches: x, height) */
+  var nxIn=clamp(xIn,-hw,hw),nzIn=clamp(zIn,botIn,topIn);
+  if(dCenterIn<0){                       /* centre inside: nearest edge */
+    var dl=xIn+hw,dr=hw-xIn,db=zIn-botIn,dt=topIn-zIn;
+    var m=Math.min(dl,dr,db,dt);
+    if(m===dl){nxIn=-hw;nzIn=zIn;}
+    else if(m===dr){nxIn=hw;nzIn=zIn;}
+    else if(m===db){nxIn=xIn;nzIn=botIn;}
+    else{nxIn=xIn;nzIn=topIn;}
+  }
+  var edgeIn=dCenterIn-BALL_R_IN;
+  var strike=edgeIn<=1e-9;
+  return{
+    xIn:xIn,zIn:zIn,topIn:topIn,botIn:botIn,zoneHIn:topIn-botIn,
+    dCenterIn:dCenterIn,edgeIn:edgeIn,strike:strike,
+    grazing:strike&&dCenterIn>0,          /* centre outside, ball touches */
+    centreInside:dCenterIn<=0,
+    fullyInside:dCenterIn<=-BALL_R_IN,    /* whole ball inside the frame */
+    /* inches shown to the player: gap when off, overlap/inside amount
+       when touching or in, capped at the ball diameter once the whole
+       ball is inside (the overlap cannot exceed 2.9in) */
+    displayIn:strike?Math.min(-edgeIn,BALL_R_IN*2):edgeIn,
+    nearestXIn:nxIn,nearestZIn:nzIn
+  };
+}
+function absMeasure(){
+  return absMeasureFor(pitch.plate.x,pitch.plate.z,pitch.szTop,pitch.szBot);
+}
+function absIsStrike(){return absMeasure().strike;}
+function absEdgeInches(){return absMeasure().edgeIn;}
+/* "1.3" / "<0.1" -- never a bare 0.0 that looks like a touch on a ball */
+function inchStr(v){return v<0.05?'<0.1':v.toFixed(1);}
+function absDistText(m){
+  var cm=fmt(m.displayIn*2.54);
+  var inch=inchStr(m.displayIn).replace('<','&lt;');
+  if(!m.strike)
+    return inch+' inches off <span class="cm">（ボール端が枠端から約'+
+      cm+'cm外）</span>';
+  if(m.fullyInside)
+    return inch+' inches inside <span class="cm">（ボール全体が枠内）</span>';
+  if(m.grazing)
+    return inch+' inches inside <span class="cm">（枠に約'+
+      cm+'cm触れている）</span>';
+  return inch+' inches inside <span class="cm">（中心も枠内、ボールは枠内に約'+
+    cm+'cm入っている）</span>';
+}
+
+/* ABS zone box + trajectory (3D replay) */
 var absGroup=new THREE.Group();absGroup.visible=false;scene.add(absGroup);
-var trajLine=null,trajDone=null;
+var trajLine=null,trajDone=null,absTrailPts=null;
+var absContactMarker=null,absCrossSection=null;
+function absTube(p1,p2,r,color,opacity){
+  var dir=new THREE.Vector3().subVectors(p2,p1);
+  var len=dir.length();if(len<1e-4)return null;
+  var ms=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,10),
+    new THREE.MeshBasicMaterial({color:color,transparent:true,
+      opacity:opacity==null?1:opacity,depthWrite:false}));
+  ms.position.copy(p1).addScaledVector(dir,0.5);
+  ms.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+  ms.renderOrder=9;absGroup.add(ms);return ms;
+}
 function buildAbsBox(topFt,botFt){
-  /* MLB-style: a flat 2D zone rectangle at the middle plane of the plate
-     (17in wide = plate width), judged there with the ball radius included */
+  /* MLB-style: a flat 2D zone rectangle at the middle plane of the
+     plate (17in wide = plate width, 27-53.5% of batter height),
+     judged there with the ball radius included. The frame is built
+     from thin bars so it reads at broadcast thickness, and the exact
+     ball cross-section, the nearest frame point and the gap/overlap
+     segment are drawn from the same absMeasure() the verdict uses. */
   while(absGroup.children.length)absGroup.remove(absGroup.children[0]);
+  var m=absMeasure();
   var h=topFt-botFt,cy=(topFt+botFt)/2;
   var plane=new THREE.Mesh(new THREE.PlaneGeometry(ZONE_X_FT*2,h),
-    new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.08,
-      depthWrite:false,side:THREE.DoubleSide}));
+    new THREE.MeshBasicMaterial({color:m.strike?0x9ed95e:0xffffff,
+      transparent:true,opacity:0.09,depthWrite:false,side:THREE.DoubleSide}));
   plane.position.set(0,cy,0);plane.renderOrder=6;absGroup.add(plane);
-  var edges=new THREE.LineSegments(new THREE.EdgesGeometry(plane.geometry),
-    new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.95}));
-  edges.position.copy(plane.position);absGroup.add(edges);
+  var frameM=new THREE.MeshBasicMaterial({color:0xffffff});
+  var bar=0.028;                          /* ~0.34in frame line */
+  [[0,topFt,ZONE_X_FT*2+bar,bar],[0,botFt,ZONE_X_FT*2+bar,bar],
+   [-ZONE_X_FT,cy,bar,h],[ZONE_X_FT,cy,bar,h]].forEach(function(b){
+    var ms=new THREE.Mesh(new THREE.BoxGeometry(b[2],b[3],bar),frameM);
+    ms.position.set(b[0],b[1],0);ms.renderOrder=8;absGroup.add(ms);
+  });
+  /* home-plate outline on the ground, same 17in width as the frame */
+  var pw=ZONE_X_FT;
+  var platePts=[[-pw,0.71],[pw,0.71],[pw,-0.2],[0,-0.91],[-pw,-0.2],[-pw,0.71]]
+    .map(function(p){return new THREE.Vector3(p[0],0.1,p[1]);});
+  var plateLine=new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(platePts),
+    new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.9}));
+  plateLine.renderOrder=8;absGroup.add(plateLine);
+  /* exact ball cross-section at the plate plane (true 1.45in radius):
+     disc + ring, shown once the ball freezes on the plane */
+  absCrossSection=new THREE.Group();
+  var disc=new THREE.Mesh(new THREE.CircleGeometry(BALL_R_FT,40),
+    new THREE.MeshBasicMaterial({color:m.strike?0x9ed95e:0xff9c8a,
+      transparent:true,opacity:0.20,depthWrite:false,side:THREE.DoubleSide}));
+  disc.renderOrder=7;absCrossSection.add(disc);
+  var ring=new THREE.Mesh(new THREE.TorusGeometry(BALL_R_FT,0.013,8,48),
+    new THREE.MeshBasicMaterial({color:m.strike?0x9ed95e:0xff9c8a,
+      depthWrite:false}));
+  ring.renderOrder=9;absCrossSection.add(ring);
+  absCrossSection.position.set(pitch.plate.x,pitch.plate.z,0.02);
+  absCrossSection.visible=false;absGroup.add(absCrossSection);
+  /* nearest frame point + gap/overlap segment (ball edge <-> frame) */
+  var centre=new THREE.Vector3(pitch.plate.x,pitch.plate.z,0.03);
+  var near=new THREE.Vector3(m.nearestXIn/12,m.nearestZIn/12,0.03);
+  var toNear=new THREE.Vector3().subVectors(near,centre);
+  var distFt=toNear.length();
+  if(distFt>1e-4){
+    var edgePt=centre.clone().addScaledVector(
+      toNear.clone().normalize(),BALL_R_FT);
+    /* dashed centre->frame guide */
+    var guide=new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([centre,near]),
+      new THREE.LineDashedMaterial({color:0xffd166,transparent:true,
+        opacity:0.85,dashSize:0.05,gapSize:0.04,depthWrite:false}));
+    guide.computeLineDistances();guide.renderOrder=9;absGroup.add(guide);
+    /* the measured segment itself, thick: red gap when off,
+       green overlap when the ball grazes into the frame */
+    if(!m.centreInside)
+      absTube(edgePt,near,0.022,m.strike?0x9ed95e:0xff7a5c,0.95);
+  }
+  absContactMarker=new THREE.Group();
+  var dot=new THREE.Mesh(new THREE.SphereGeometry(0.042,16,12),
+    new THREE.MeshBasicMaterial({color:0xffd166,depthWrite:false}));
+  dot.renderOrder=10;absContactMarker.add(dot);
+  var halo=new THREE.Mesh(new THREE.TorusGeometry(0.085,0.014,8,32),
+    new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,
+      opacity:0.9,depthWrite:false}));
+  halo.renderOrder=10;absContactMarker.add(halo);
+  absContactMarker.position.copy(near);
+  absContactMarker.visible=false;absGroup.add(absContactMarker);
 }
 
 /* ================= data / selection =================
@@ -1171,7 +1542,7 @@ function buildTypeRow(){
   }
   btn('使用率でランダム',null,selType===null);
   selPitcher[3].forEach(function(t){
-    btn(typeJa(t[0])+' '+fmt(t[1])+'%',t[0],selType===t[0]);
+    btn(typeJa(t[0]),t[0],selType===t[0]);
   });
 }
 $('pitcherChip').addEventListener('click',function(){
@@ -1207,8 +1578,10 @@ function makePitch(){
   var t=pickTypeRow();
   var mph=clamp(t[2]+gauss()*(t[3]||1),55,106);
   var stand=Math.random()<0.55?'R':'L';
-  var szTop=clamp(3.36+gauss()*0.14,3.0,3.75);
-  var szBot=clamp(szTop-1.78+gauss()*0.07,1.25,1.95);
+  /* ABS zone height: 27% to 53.5% of the batter's height */
+  var batterHeightIn=clamp(73+gauss()*2.2,68,78);
+  var szTop=batterHeightIn*0.535/12;
+  var szBot=batterHeightIn*0.27/12;
   /* 1) called location (the sign): sample from the type's plate mean/SD,
      steered to a target distance from the zone edge. The sign circle may
      sit OUTSIDE the zone -- ball pitches are common now. Mix per pitch:
@@ -1235,7 +1608,9 @@ function makePitch(){
   }
   var sign={x:clamp(best.x,-ZONE_X_FT-0.62,ZONE_X_FT+0.62),
             z:clamp(best.z,szBot-0.62,szTop+0.62)};
-  var signOutFt=Math.max(Math.abs(sign.x)-ZONE_X_FT,sign.z-szTop,szBot-sign.z);
+  /* a called location is only a "ボール球" if the ball would miss the
+     frame entirely there -- grazing the frame is a strike */
+  var signEdgeIn=absMeasureFor(sign.x,sign.z,szTop,szBot).edgeIn;
   var SCATTER=0.42;                                        /* command scatter vs raw SD */
   var offX=clamp(gauss()*sdX*SCATTER,-0.8,0.8);
   var offZ=clamp(gauss()*sdZ*SCATTER,-0.8,0.8);
@@ -1263,12 +1638,12 @@ function makePitch(){
   return{
     row:t,type:t[0],typeJa:typeJa(t[0]),mph:mph,kmh:Math.round(mph*1.60934),
     spin:t[9],armAngle:t[10],pfxX:t[4],pfxZ:t[5],extension:t[8],
-    stand:stand,szTop:szTop,szBot:szBot,zoneCm:zoneCm,
+    stand:stand,szTop:szTop,szBot:szBot,batterHeightIn:batterHeightIn,zoneCm:zoneCm,
     plate:plate,actualCm:actualCm,targetCm:targetCm,
     rel:rel,acc:acc,v0:v0,T:T,
     flightMs:18440/(mph*0.44704),                          /* 18.44m / ball speed, no slow-down */
     courseName:courseOf(actualCm.x,actualCm.y,stand,zoneCm),
-    signName:courseOf(targetCm.x,targetCm.y,stand,zoneCm)+(signOutFt>0.1?'ボール球':''),
+    signName:courseOf(targetCm.x,targetCm.y,stand,zoneCm)+(signEdgeIn>0.5?'ボール球':''),
     deviation:Math.hypot(actualCm.x-targetCm.x,actualCm.y-targetCm.y),
     outsideFt:outFt
   };
@@ -1292,12 +1667,12 @@ function idealPre(ballCm,zoneCm){
 var TOTAL=10;
 var state='intro';   /* intro|setup|windup|flight|post|result|final */
 var pitchIdx=0,totalScore=0,catches=0,steals=0,results=[];
-var pitch=null,phaseStart=0,setupDur=2400,windupDur=1550,postDur=850;
+var pitch=null,phaseStart=0,setupDur=2400,windupDur=1240,postDur=850;   /* delivery at 1.25x speed (was 1550ms); ball flight stays 18.44m / velocity */
 var pocket={x:0,y:-38},pocketTarget={x:0,y:-38},prevPocket={x:0,y:-38},pocketVel={x:0,y:0};
 var setupPos=null,catchPos=null,endPos=null,caught=false,catchDist=0,lastResult=null;
 var pendingCall=null;   /* umpire call decided + shown at the catch moment */
-var keys={},audioCtx=null;
-var signText=$('signText'),pitchCount=$('pitchCount'),phaseLabel=$('phaseLabel');
+var keys={},audioCtx=null,masterGain=null,noiseBuf=null,soundOn=true,callBeepTimer=null;
+var signText=$('signText'),pitchCount=$('pitchCount');
 var countTrack=$('countTrack'),countFill=$('countFill');
 var mainBtn=$('mainBtn'),mainBtnText=$('mainBtnText');
 var introCard=$('introCard'),resultCard=$('resultCard'),finalCard=$('finalCard');
@@ -1306,30 +1681,264 @@ var ABS_PER_SET=2,absLeft=ABS_PER_SET;   /* 2 challenges; spent only on an accep
                                            review that confirms the call */
 function updateAbsHud(){$('absLeft').textContent=absLeft;}
 
-function beep(freq,dur,type,gain){
+/* ================= audio: synthesized wind + catch sound =================
+   No audio files: the ball's wind rush (ヒュッ) is looped noise through
+   sweeping band-pass filters that swell in volume and pitch as the
+   ball approaches, peaking just before the catch; the mitt "pan" is
+   a band-passed noise snap (leather crack), a low-passed noise body
+   and a pitch-dropping membrane thump. Faster pitches are louder,
+   brighter and shorter; breaking balls are softer and duller; a catch
+   near the pocket edge loses volume and brightness. The context is
+   created/resumed inside user gestures (start button, taps, keys) for
+   mobile autoplay rules, and everything runs through one master gain
+   + compressor so wind, catch sound and call beep never clip or fight
+   each other. The sound toggle gates that master gain, so it switches
+   the wind and the catch sound together. */
+function ensureAudio(){
   try{
-    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(!audioCtx){
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return null;
+      audioCtx=new AC();
+      masterGain=audioCtx.createGain();
+      masterGain.gain.value=soundOn?0.9:0;
+      var comp=audioCtx.createDynamicsCompressor();
+      comp.threshold.value=-14;comp.knee.value=20;comp.ratio.value=4;
+      comp.attack.value=0.002;comp.release.value=0.12;
+      masterGain.connect(comp);comp.connect(audioCtx.destination);
+      var len=Math.floor(audioCtx.sampleRate*0.5);
+      noiseBuf=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
+      var d=noiseBuf.getChannelData(0);
+      for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
+    }
     if(audioCtx.state==='suspended')audioCtx.resume();
+    return audioCtx;
+  }catch(e){return null;}
+}
+function unlockAudio(){
+  var ctx=ensureAudio();
+  if(!ctx)return;
+  try{ /* silent tick inside the gesture: fully unlocks iOS Safari */
+    var src=ctx.createBufferSource();
+    src.buffer=ctx.createBuffer(1,1,ctx.sampleRate);
+    src.connect(ctx.destination);src.start();
+  }catch(e){}
+}
+window.addEventListener('pointerdown',unlockAudio,{capture:true});
+window.addEventListener('keydown',unlockAudio,{capture:true});
+function envGain(t0,peak,attack,dur){
+  var g=audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.linearRampToValueAtTime(Math.max(peak,0.0002),t0+attack);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  g.connect(masterGain);
+  return g;
+}
+function noiseHit(t0,filterType,freq0,freq1,q,peak,attack,dur,rate){
+  var src=audioCtx.createBufferSource();src.buffer=noiseBuf;
+  src.playbackRate.value=rate||1;
+  var f=audioCtx.createBiquadFilter();f.type=filterType;f.Q.value=q;
+  f.frequency.setValueAtTime(freq0,t0);
+  if(freq1&&freq1!==freq0)
+    f.frequency.exponentialRampToValueAtTime(freq1,t0+dur);
+  src.connect(f);f.connect(envGain(t0,peak,attack,dur));
+  src.start(t0,Math.random()*0.25);src.stop(t0+dur+0.02);
+}
+function toneHit(t0,type,freq0,freq1,peak,attack,dur){
+  var o=audioCtx.createOscillator();o.type=type;
+  o.frequency.setValueAtTime(freq0,t0);
+  o.frequency.exponentialRampToValueAtTime(freq1,t0+dur*0.75);
+  o.connect(envGain(t0,peak,attack,dur));
+  o.start(t0);o.stop(t0+dur+0.02);
+}
+var TYPE_HARDNESS={'4-Seam Fastball':1,'Sinker':0.95,'Cutter':0.92,
+  'Split-Finger':0.78,'Forkball':0.75,'Changeup':0.7,'Slider':0.72,
+  'Sweeper':0.68,'Slurve':0.62,'Curveball':0.55,'Knuckle Curve':0.55,
+  'Slow Curve':0.45,'Eephus':0.4,'Knuckleball':0.5,'Screwball':0.7,'Other':0.75};
+function catchSound(mph,type,distCm){
+  if(!soundOn||!ensureAudio())return;
+  try{
+    var v=clamp(((mph||88)-72)/30,0,1);            /* 79mph curve ~.23, 98mph FB ~.88 */
+    var hard=TYPE_HARDNESS[type]!=null?TYPE_HARDNESS[type]:0.75;
+    var centre=clamp(1-(distCm||0)/22,0.45,1);     /* pocket centre rings, edge thuds */
+    var inten=(0.5+0.5*v)*(0.68+0.32*hard)*centre;
+    var det=0.97+Math.random()*0.06;               /* no two catches identical */
+    var t0=audioCtx.currentTime;
+    /* leather snap: brighter + shorter the faster/harder the pitch */
+    noiseHit(t0,'bandpass',(1350+2150*v*hard)*det,null,0.8,
+      0.62*inten,0.002,0.078-0.032*v,0.92+0.25*v);
+    /* mitt body */
+    noiseHit(t0,'lowpass',(520+720*v)*det,null,0.6,
+      0.4*inten,0.003,0.17-0.055*v,1);
+    /* membrane thump, pitch dropping as the pocket gives */
+    toneHit(t0,'sine',(148+92*v)*det,60+32*v,
+      0.55*inten,0.003,0.19-0.06*v);
+    /* faint leather partial on top */
+    toneHit(t0,'triangle',(360+280*v*hard)*det,230+60*v,
+      0.13*inten,0.002,0.07);
+  }catch(e){}
+}
+/* ---- ball wind rush: release -> catch ----
+   One looping noise source through two band-pass layers (main whistle
+   + faint air hiss above it). Volume and filter frequency both rise
+   over the flight, slowly at first and steeply in the last stretch,
+   so the rush peaks right before the catch and hands over to the
+   catch pop. Kept well under the catch sound's level. It runs even
+   while muted (the master gain silences it), so toggling sound on
+   mid-flight still catches the tail of the rush. */
+var flightWind=null;
+function holdParam(param,now){
+  if(param.cancelAndHoldAtTime){param.cancelAndHoldAtTime(now);return;}
+  var v=param.value;
+  param.cancelScheduledValues(now);
+  param.setValueAtTime(v,now);
+}
+function startFlightWind(mph,type,durSec,panCm){
+  stopFlightWind();
+  if(!ensureAudio())return;
+  try{
+    var dur=clamp(durSec||0.45,0.25,0.9);
+    var v=clamp(((mph||88)-72)/30,0,1);
+    var hard=TYPE_HARDNESS[type]!=null?TYPE_HARDNESS[type]:0.75;
+    var peak=(0.045+0.075*v)*(0.72+0.28*hard);   /* FB ~0.11, curve ~0.05 */
+    var f0=420+260*v*hard;
+    var fPeak=(1500+1900*v)*(0.78+0.22*hard);    /* FB ~3.1kHz, curve ~1.7kHz */
+    var t0=audioCtx.currentTime;
+    var src=audioCtx.createBufferSource();
+    src.buffer=noiseBuf;src.loop=true;
+    src.playbackRate.value=0.92+0.3*v;
+    var bp=audioCtx.createBiquadFilter();bp.type='bandpass';
+    bp.Q.value=0.9+1.3*v*hard;                   /* sharper whistle when fast */
+    bp.frequency.setValueAtTime(f0,t0);
+    bp.frequency.exponentialRampToValueAtTime(f0*1.35,t0+dur*0.5);
+    bp.frequency.exponentialRampToValueAtTime(fPeak*0.72,t0+dur*0.85);
+    bp.frequency.exponentialRampToValueAtTime(fPeak,t0+dur);
+    var hiss=audioCtx.createBiquadFilter();hiss.type='bandpass';hiss.Q.value=0.7;
+    hiss.frequency.setValueAtTime(f0*1.9,t0);
+    hiss.frequency.exponentialRampToValueAtTime(Math.min(6500,fPeak*1.9),t0+dur);
+    var hissGain=audioCtx.createGain();hissGain.gain.value=0.32;
+    var gain=audioCtx.createGain();
+    var g=gain.gain;
+    g.setValueAtTime(0.0001,t0);
+    g.linearRampToValueAtTime(peak*0.05,t0+dur*0.25);
+    g.linearRampToValueAtTime(peak*0.16,t0+dur*0.5);
+    g.linearRampToValueAtTime(peak*0.34,t0+dur*0.7);
+    g.linearRampToValueAtTime(peak*0.60,t0+dur*0.85);
+    g.linearRampToValueAtTime(peak*0.88,t0+dur*0.95);
+    g.linearRampToValueAtTime(peak,t0+dur);
+    /* fail-safe: if the catch moment never arrives, fade out on its own */
+    g.setValueAtTime(peak,t0+dur+0.35);
+    g.linearRampToValueAtTime(0.0001,t0+dur+0.55);
+    src.connect(bp);bp.connect(gain);
+    src.connect(hiss);hiss.connect(hissGain);hissGain.connect(gain);
+    /* slight stereo placement toward the ball's side (scene +x is
+       screen-left), growing as the ball gets closer */
+    var pan=null,panVal=clamp(-(panCm||0)/80,-0.35,0.35);
+    if(audioCtx.createStereoPanner){
+      pan=audioCtx.createStereoPanner();
+      pan.pan.setValueAtTime(panVal*0.3,t0);
+      pan.pan.linearRampToValueAtTime(panVal,t0+dur);
+      gain.connect(pan);pan.connect(masterGain);
+    }else{
+      gain.connect(masterGain);
+    }
+    flightWind={src:src,bp:bp,hiss:hiss,gain:gain,pan:pan,
+      peak:peak,fPeak:fPeak,panVal:panVal};
+    src.onended=function(){
+      try{src.disconnect();bp.disconnect();hiss.disconnect();
+        hissGain.disconnect();gain.disconnect();if(pan)pan.disconnect();}catch(e){}
+    };
+    src.start(t0,Math.random()*0.25);
+    src.stop(t0+dur+0.65);
+  }catch(e){flightWind=null;}
+}
+/* Catch: the rush cuts out in ~30ms so its peak merges straight into
+   the catch pop. Miss: it sails past — pitch drops (Doppler), the
+   stereo image swings further to the ball's side, volume decays. */
+function endFlightWind(caughtBall){
+  if(!flightWind||!audioCtx)return false;
+  var w=flightWind;flightWind=null;
+  try{
+    var now=audioCtx.currentTime;
+    holdParam(w.gain.gain,now);
+    holdParam(w.bp.frequency,now);
+    holdParam(w.hiss.frequency,now);
+    if(w.pan)holdParam(w.pan.pan,now);
+    if(caughtBall){
+      w.gain.gain.linearRampToValueAtTime(0.0001,now+0.03);
+      try{w.src.stop(now+0.07);}catch(e){}
+    }else{
+      w.gain.gain.linearRampToValueAtTime(w.peak*0.85,now+0.05);
+      w.gain.gain.exponentialRampToValueAtTime(0.0001,now+0.34);
+      w.bp.frequency.exponentialRampToValueAtTime(
+        Math.max(380,w.fPeak*0.28),now+0.22);
+      w.hiss.frequency.exponentialRampToValueAtTime(
+        Math.max(700,w.fPeak*0.55),now+0.22);
+      if(w.pan)w.pan.pan.linearRampToValueAtTime(
+        clamp(w.panVal*1.8,-0.6,0.6),now+0.18);
+      try{w.src.stop(now+0.42);}catch(e){}
+    }
+  }catch(e){}
+  return true;
+}
+function stopFlightWind(){   /* hard stop for pitch changes / restarts */
+  if(!flightWind)return;
+  var w=flightWind;flightWind=null;
+  try{
+    var now=audioCtx.currentTime;
+    holdParam(w.gain.gain,now);
+    w.gain.gain.linearRampToValueAtTime(0.0001,now+0.03);
+    try{w.src.stop(now+0.07);}catch(e){}
+  }catch(e){}
+}
+function missSound(hadWind){
+  /* passed ball: the wind rush dopplers past (endFlightWind), then a
+     dull thud behind. Deliberately nothing like the catch pop. The
+     fallback whoosh only plays if no flight wind was running. */
+  if(!soundOn||!ensureAudio())return;
+  try{
+    var t0=audioCtx.currentTime;
+    if(!hadWind)noiseHit(t0,'bandpass',1650,430,1.1,0.11,0.055,0.24,1);
+    toneHit(t0+0.17,'sine',112,68,0.07,0.004,0.14);
+    noiseHit(t0+0.17,'lowpass',380,null,0.6,0.05,0.004,0.1,1);
+  }catch(e){}
+}
+function popSound(){   /* ideal replay: clean pocket-centre catch */
+  catchSound(pitch?pitch.mph:92,pitch?pitch.type:'4-Seam Fastball',0);
+}
+function beep(freq,dur,type,gain){
+  if(!soundOn||!ensureAudio())return;
+  try{
+    var t0=audioCtx.currentTime;
     var o=audioCtx.createOscillator(),g=audioCtx.createGain();
     o.type=type||'sine';o.frequency.value=freq;
-    g.gain.setValueAtTime(gain||0.1,audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
-    o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);
+    g.gain.setValueAtTime(gain||0.1,t0);
+    g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+    o.connect(g);g.connect(masterGain);o.start(t0);o.stop(t0+dur);
   }catch(e){}
 }
-function popSound(){
-  try{
-    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-    if(audioCtx.state==='suspended')audioCtx.resume();
-    var len=audioCtx.sampleRate*0.09,buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
-    var d=buf.getChannelData(0);
-    for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.2);
-    var src=audioCtx.createBufferSource();src.buffer=buf;
-    var f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=850;
-    var g=audioCtx.createGain();g.gain.value=0.55;
-    src.connect(f);f.connect(g);g.connect(audioCtx.destination);src.start();
-  }catch(e){}
+var soundBtn=$('soundBtn');
+function setSound(on){
+  soundOn=on;
+  soundBtn.classList.toggle('off',!on);
+  soundBtn.setAttribute('aria-pressed',on?'true':'false');
+  $('soundBtnText').textContent=on?'音 ON':'音 OFF';
+  if(masterGain&&audioCtx)
+    masterGain.gain.setTargetAtTime(on?0.9:0,audioCtx.currentTime,0.015);
 }
+soundBtn.addEventListener('click',function(){
+  unlockAudio();                    /* the toggle tap itself is the gesture */
+  setSound(!soundOn);
+  /* hear what you turned on: wind rush into the catch pop (skipped
+     mid-flight, where unmuting the real rush is demo enough) */
+  if(soundOn&&state!=='flight'){
+    startFlightWind(95,'4-Seam Fastball',0.42,0);
+    setTimeout(function(){
+      endFlightWind(true);
+      if(soundOn)catchSound(95,'4-Seam Fastball',2);
+    },420);
+  }
+});
 function setBtn(text,show){mainBtnText.textContent=text;mainBtn.hidden=!show;}
 function startSet(){
   pitchIdx=0;totalScore=0;catches=0;steals=0;results=[];
@@ -1341,17 +1950,19 @@ function startSet(){
   nextPitch();
 }
 function nextPitch(){
+  stopFlightWind();
   if(replay.active){replay.active=false;idealGroup.visible=false;
-    $('replayHud').hidden=true;setGhostMitt(false);
-    $('pitcherChip').style.pointerEvents='';}
-  hideAbsBtn();lastResult=null;pendingCall=null;absGroup.visible=false;
+    $('replayHud').hidden=true;setGhostMitt(false);}
+  setReplayChrome(false);   /* normal HUD back for the next pitch, replay or not */
+  hideAbsBtn();lastResult=null;pendingCall=null;absGroup.visible=false;catchFlash.visible=false;
   trailRibbon.visible=true;ballTrail.visible=true;
   pitch=makePitch();
   resultCard.hidden=true;
   pocket={x:-15,y:-27};pocketTarget={x:-15,y:-27};prevPocket={x:-15,y:-27};
   setupPos=null;catchPos=null;endPos=null;caught=false;mittSqueeze=0;mittClose=0;trailPts=[];clearBallTrail();
-  ball.visible=false;
+  ball.visible=false;ball.scale.setScalar(1);
   buildZone(pitch.szTop,pitch.szBot);
+  zoneAlpha=1;applyZoneAlpha();   /* frame fully up for sign / setup */
   signGroup.position.set(pitch.targetCm.x/FT_CM,
     EYE_CM/FT_CM+pitch.targetCm.y/FT_CM,0.02);
   signGroup.visible=true;
@@ -1362,7 +1973,6 @@ function nextPitch(){
   cc.textContent='サイン：'+pitch.signName+' '+pitch.typeJa+'（'+(pitch.stand==='R'?'右打者':'左打者')+'）';
   cc.hidden=false;
   pitchCount.textContent=(pitchIdx+1)+' / '+TOTAL+'球';
-  phaseLabel.textContent='構えて… '+(pitch.stand==='R'?'右打者':'左打者')+'・サインの場所だけが目安';
   countTrack.style.opacity='1';
   setBtn('この構えで投球',true);
 }
@@ -1370,7 +1980,6 @@ function startWindup(){
   if(state!=='setup')return;
   state='windup';phaseStart=performance.now();
   signGroup.visible=false;
-  phaseLabel.textContent='投手がモーションに入った…';
   countTrack.style.opacity='0';
   setBtn('',false);
 }
@@ -1380,7 +1989,8 @@ function release(){
   setupPos={x:pocket.x,y:pocket.y};
   pushTrail('pre',performance.now());   /* live mitt trail starts at the setup spot */
   ball.visible=true;
-  phaseLabel.textContent=pitch.typeJa+'が来る！';
+  /* wind rush over the real flight time, peaking just before the catch */
+  startFlightWind(pitch.mph,pitch.type,pitch.flightMs/1000,pitch.actualCm.x);
 }
 /* The umpire call is decided and shown IMMEDIATELY at the catch moment
    (no waiting for the post-catch movement to be scored). It is always
@@ -1396,8 +2006,9 @@ function decideCall(){
   var preScore=35*Math.exp(-Math.pow(preErr/22,2));
   if(preMove>40&&!ideal.isLow)preScore*=0.45;
   if(!caught)preScore*=0.5;
-  var edgeDist=Math.max(Math.abs(ballCm.x)-ZONE_X_FT*FT_CM,
-    ballCm.y-pitch.zoneCm.top,pitch.zoneCm.bot-ballCm.y);
+  /* signed ball-edge distance to the frame (cm): <=0 touches = strike
+     geometry, >0 is a true ball the framing has to steal */
+  var edgeDist=absMeasure().edgeIn*2.54;
   var quality=preScore/35;
   var outsideIn=edgeDist/2.54;
   var pStrike=1/(1+Math.exp((outsideIn-0.4-quality*2.2)/1.15));
@@ -1415,18 +2026,25 @@ function showCallNow(){
   var big=$('callBigText');
   big.textContent=pendingCall.call==='strike'?'ストライク':'ボール';
   big.className=pendingCall.call;
+  var badge=$('catchBadge');
+  badge.textContent=caught?'✓ 捕球':'✕ 後逸';
+  badge.className=caught?'caught':'missed';
   var ov=$('callOverlay');
   ov.hidden=true;void ov.offsetWidth;ov.hidden=false;   /* restart pop animation */
-  phaseLabel.textContent='審判判定';
-  beep(pendingCall.call==='strike'?880:440,0.16,'triangle',
-    pendingCall.call==='strike'?0.1:0.08);
+  /* the call text is instant, but its beep waits ~210ms so it lands
+     after the catch pop instead of on top of it (and quieter) */
+  if(callBeepTimer)clearTimeout(callBeepTimer);
+  var callKind=pendingCall.call;
+  callBeepTimer=setTimeout(function(){
+    callBeepTimer=null;
+    beep(callKind==='strike'?880:440,0.14,'triangle',
+      callKind==='strike'?0.07:0.055);
+  },210);
   if(pendingCall.call==='ball'&&absLeft>0){
     /* ABS button right under the big call, 2s window from the catch */
     showAbsWindow();
   }else{
     absBtn.hidden=true;
-    if(pendingCall.call==='ball')
-      phaseLabel.textContent='審判判定（ABS残り0回）';
   }
 }
 function arrive(){
@@ -1438,12 +2056,18 @@ function arrive(){
   pushBallTrail('catch');
   catchMarker.position.set(pocket.x/FT_CM,EYE_CM/FT_CM+pocket.y/FT_CM,0.06);
   catchMarker.visible=true;
+  showCatchFlash(caught,caught?catchPos:pitch.actualCm);
   if(caught){
     /* no max-size ball effect on the catch: the ball simply disappears
        inside the mitt outline at the catch moment */
     ball.visible=false;
-    mittSqueeze=1;popSound();
+    mittSqueeze=1;
+    endFlightWind(true);   /* rush peak merges into the catch pop */
+    catchSound(pitch.mph,pitch.type,catchDist);   /* パンッ, scaled by velocity */
     if(navigator.vibrate)navigator.vibrate(25);
+  }else{
+    var hadWind=endFlightWind(false);   /* rush dopplers past the mitt */
+    missSound(hadWind);   /* no pop on a miss: passing rush + thud behind */
   }
   /* umpire call, huge, right at the catch moment -- the post-catch
      movement is still scored afterwards in finishPitch() */
@@ -1479,7 +2103,6 @@ function enterResult(){
   $('catchCount').textContent=catches;
   $('stealCount').textContent=steals;
   showResult(lastResult);
-  phaseLabel.textContent=(pitchIdx+1)+'球目終了';
   setBtn(pitchIdx+1>=TOTAL?'結果を見る':'次の球へ',true);
 }
 function showFinal(){
@@ -1513,7 +2136,7 @@ function showFinal(){
     'フレーミングで奪ったストライク <b>'+steals+'球</b> ・ ABS残り <b>'+absLeft+'回</b>';
   $('finalStats').innerHTML=stats;
   finalCard.hidden=false;
-  phaseLabel.textContent='お疲れさま';signText.textContent='10球終了';
+  signText.textContent='10球終了';
   setBtn('もう一度10球',true);
 }
 
@@ -1527,8 +2150,7 @@ function scorePitch(){
   var towardPre=ideal.isSide?-Math.sign(ballCm.x)*preVec.x:0;
   var towardPost=ideal.isSide?-Math.sign(ballCm.x)*postVec.x:0;
   var totalReturn=towardPre+towardPost;
-  var edgeDist=Math.max(Math.abs(ballCm.x)-ZONE_X_FT*FT_CM,
-    ballCm.y-pitch.zoneCm.top,pitch.zoneCm.bot-ballCm.y);
+  var edgeDist=absMeasure().edgeIn*2.54;   /* ball-edge to frame, cm */
   var edgeFactor=0.88+0.12*Math.exp(-Math.pow(Math.abs(edgeDist)/8,2));
   var catchScore=caught?40*Math.exp(-Math.pow(catchDist/9.5,2))*edgeFactor:
                  (catchDist<=22?40*Math.exp(-Math.pow(catchDist/9.5,2))*0.4:0);
@@ -1568,7 +2190,7 @@ function scorePitch(){
     outward:outward,drop:drop,ideal:ideal,isLow:ideal.isLow,isHigh:ideal.isHigh,
     isSide:ideal.isSide,downTotal:-(preVec.y+postVec.y),outsideCm:edgeDist,
     course:pitch.courseName,type:pitch.typeJa,mph:pitch.mph,kmh:pitch.kmh,
-    actualStrike:intendedStrike,umpireError:umpireError,
+    actualStrike:absIsStrike(),umpireError:umpireError,
     stand:pitch.stand,deviation:pitch.deviation,
     spin:pitch.spin,pfxX:pitch.pfxX,pfxZ:pitch.pfxZ,armAngle:pitch.armAngle,
     extension:pitch.extension,quality:quality};
@@ -1577,58 +2199,39 @@ function showResult(sc){
   var badge=$('callBadge');
   badge.className=sc.call==='strike'?'strike':'ball';
   var main=sc.call==='strike'?'ストライク':'ボール';
-  var sub=(sc.caught?'':'捕球ミス ・ ')+(sc.umpireError?'審判誤判定':'審判判定')+
-    (sc.stolen?'・ゾーン外を奪った球':'')+' ・ '+sc.course+' '+
-    sc.mph.toFixed(1)+'mph（'+sc.kmh+'km/h）・ '+(sc.stand==='R'?'右打者':'左打者');
+  var sub=(sc.caught?'':'捕球ミス ・ ')+(sc.stolen?'ゾーン外を奪った ・ ':'')+
+    sc.course+' '+sc.type+' '+sc.mph.toFixed(1)+'mph';
   badge.innerHTML=main+'<div id="callSub">'+sub+'</div>';
   $('pitchPts').textContent=sc.total;
-  $('valCatch').textContent=fmt(sc.catchScore)+' / 40';
-  $('valPre').textContent=fmt(sc.preScore)+' / 35';
-  $('valPost').textContent=fmt(sc.postScore)+' / 25';
-  requestAnimationFrame(function(){
-    $('barCatch').style.width=(sc.catchScore/40*100)+'%';
-    $('barPre').style.width=(sc.preScore/35*100)+'%';
-    $('barPost').style.width=(sc.postScore/25*100)+'%';
-  });
+  /* result = call + plot + how the glove should have moved (max 2 lines) */
   var lines=[];
-  lines.push('投手の'+sc.type+'。変化量 横 <b>'+fmt(Math.abs(sc.pfxX)*12)+'in</b>・縦 <b>'+
-    fmt(sc.pfxZ*12)+'in</b>、回転数 <b>'+(sc.spin?Math.round(sc.spin):'—')+'rpm</b>、'+
-    'アームアングル <b>'+fmt(sc.armAngle)+'°</b>、エクステンション <b>'+fmt(sc.extension)+'ft</b>。'+
-    (sc.deviation>=12?'サインから <b>'+fmt(sc.deviation)+'cm</b> 外れた球だった。':
-     'サインから <b>'+fmt(sc.deviation)+'cm</b> のばらつき。'));
-  if(!sc.caught)lines.push('ポケット中心から <b>'+fmt(sc.catchDist)+'cm</b> ずれて捕球できなかった。');
-  else lines.push('捕球はポケット中心から <b>'+fmt(sc.catchDist)+'cm</b>。'+
-    (sc.catchDist<=4?'芯で受けた。':sc.catchDist<=9?'まずまず芯に近い。':'端で受けると審判の印象が悪い。'));
   if(sc.isLow){
     var d=sc.rise-49.5;
-    lines.push('低めの上昇量 <b>'+fmt(sc.rise)+'cm</b>（理想46〜53cm）'+
-      (Math.abs(d)<=3.5?'。理想ど真ん中。':d<0?'。あと <b>'+fmt(-d)+'cm</b> 低く構えて大きくすくい上げたい。':
-       '。上がりすぎで <b>'+fmt(d)+'cm</b> オーバー。'));
-  }
-  if(sc.isSide){
+    lines.push(Math.abs(d)<=3.5?'低めは理想どおり。約<b>50cm</b>のすくい上げ。':
+      d<0?'あと<b>'+fmt(-d)+'cm</b>低く構えて、大きくすくい上げたかった（理想46〜53cm）。':
+      'すくい上げが<b>'+fmt(d)+'cm</b>大きすぎ。構えを少し高く。');
+  }else if(sc.isSide){
     var d2=sc.totalReturn-10;
-    lines.push('横の戻し合計 <b>'+fmt(sc.totalReturn)+'cm</b>（捕球前 '+fmt(sc.towardPre)+
-      '＋捕球後 '+fmt(sc.towardPost)+'／理想約10cm）'+
-      (Math.abs(d2)<=2.5?'。理想的。':d2<0?'。あと <b>'+fmt(-d2)+'cm</b> ゾーンへ戻したい。':
-       '。戻しすぎで <b>'+fmt(d2)+'cm</b> オーバー、引っ張って見える。'));
-  }
-  if(sc.isHigh&&!sc.isLow){
+    lines.push(Math.abs(d2)<=2.5?'横の戻しは理想どおり。合計約<b>10cm</b>。':
+      d2<0?'あと<b>'+fmt(-d2)+'cm</b>、ゾーンへ戻したかった（理想は合計約10cm）。':
+      '戻しすぎ（<b>'+fmt(d2)+'cm</b>オーバー）。引っ張って見える。');
+  }else if(sc.isHigh){
     var d3=sc.downTotal-8;
-    lines.push('高めの引き下げ合計 <b>'+fmt(sc.downTotal)+'cm</b>（理想約8cm）'+
-      (Math.abs(d3)<=2.5?'。理想的。':d3<0?'。あと <b>'+fmt(-d3)+'cm</b> ゾーンへ引き下げたい。':
-       '。引き下げすぎで <b>'+fmt(d3)+'cm</b> オーバー。'));
+    lines.push(Math.abs(d3)<=2.5?'高めの引き下げは理想どおり。約<b>8cm</b>。':
+      d3<0?'あと<b>'+fmt(-d3)+'cm</b>、ゾーンへ引き下げたかった（理想約8cm）。':
+      '引き下げすぎ（<b>'+fmt(d3)+'cm</b>オーバー）。');
+  }else{
+    lines.push(sc.preMove<=8?'真ん中付近は静かに受けられた。その調子。':
+      '真ん中付近は動かず静かに（<b>'+fmt(sc.preMove)+'cm</b>動いた）。');
   }
-  if(!sc.isLow&&!sc.isHigh&&!sc.isSide){
-    lines.push('構えからの移動 <b>'+fmt(sc.preMove)+'cm</b>（理想は0に近く静かに）'+
-      (sc.preMove<=8?'。静かで良い。':'。動きすぎると際どさが消える。'));
-  }
-  if(sc.preMove>40&&!sc.isLow)
-    lines.push('構えから捕球まで <b>'+fmt(sc.preMove)+'cm</b> 動いた。40cm超の逆球対応はストライク率が大きく落ちる。');
-  if(sc.caught){
-    if(sc.outward>3)lines.push('捕球後にゾーン外へ <b>'+fmt(sc.outward)+'cm</b> 流れた。これは減点。');
-    else if(sc.isLow&&sc.drop>4)lines.push('捕球後にミットが <b>'+fmt(sc.drop)+'cm</b> 落ちた。低めは止めるのが大事。');
-    else lines.push('捕球後のミットは安定していた。');
-  }
+  if(!sc.caught)
+    lines.push('ポケット中心から<b>'+fmt(sc.catchDist)+'cm</b>ずれ。サインの場所に先に構えて待つ。');
+  else if(sc.preMove>40&&!sc.isLow)
+    lines.push('逆球に<b>'+fmt(sc.preMove)+'cm</b>動いた。構えはサイン寄りに置いて移動を小さく。');
+  else if(sc.outward>3)
+    lines.push('捕球後は外へ流さず止める（<b>'+fmt(sc.outward)+'cm</b>流れた）。');
+  else if(sc.isLow&&sc.drop>4)
+    lines.push('捕球後に落とさず止める（<b>'+fmt(sc.drop)+'cm</b>落ちた）。');
   $('diffLines').innerHTML=lines.join('<br>');
   drawDiagram(sc);
   resultCard.hidden=false;
@@ -1748,6 +2351,19 @@ function setGhostMitt(on){
     o.material.opacity=on?o.userData._op*0.68:o.userData._op;
   });
 }
+/* during the ideal replay only the ghost mitt, green ideal path, own
+   trail, zone frame, sign and the return button stay on screen: hide
+   ALL normal HUD (pitcher/type, score + ABS left, sign + pitch count,
+   sound, countdown bar, call chip, bottom-left catch/steal counts,
+   credit note, call overlay, main button, picker). Inline display
+   only, so each element's own hidden state is preserved and clearing
+   it on exit / next pitch restores exactly what should show then. */
+function setReplayChrome(on){
+  ['pitcherChip','hudRight','signChip','soundBtn','phaseBar','callChip',
+   'statusChip','credit','callOverlay','mainBtn','picker'].forEach(function(id){
+    $(id).style.display=on?'none':'';
+  });
+}
 function startIdealReplay(){
   if(state!=='result'||!lastResult||replay.active||!pitch)return;
   var sc=lastResult,ideal=sc.ideal;
@@ -1767,7 +2383,7 @@ function startIdealReplay(){
   replay.ctrlPost={x:(catchPt.x+end.x)/2,y:(catchPt.y+end.y)/2};
   replay.savedPocket={x:pocket.x,y:pocket.y};
   replay.savedTarget={x:pocketTarget.x,y:pocketTarget.y};
-  replay.dur=reduced?4800:5200;   /* slow enough to read the description */
+  replay.dur=reduced?4800:5200;   /* slow enough to follow the movement */
   replay.start=performance.now();replay.caughtFlag=false;replay.doneFlag=false;
   replay.active=true;
   /* full ideal path as a faint dashed line, bright ribbon grows over it */
@@ -1784,27 +2400,9 @@ function startIdealReplay(){
     EYE_CM/FT_CM+pitch.targetCm.y/FT_CM,0.02);
   signRing.scale.setScalar(1);signGroup.visible=true;
   setGhostMitt(true);
-  /* description from the actual (clamped) movement amounts */
-  var rise=Math.round(catchPt.y-setup.y);
-  var preRet=Math.round(-signX*(catchPt.x-setup.x));
-  var postRet=Math.round(-signX*(end.x-catchPt.x));
-  var down=Math.round(setup.y-end.y);
-  var parts=[];
-  if(ideal.isLow)parts.push('低め：地面近くに構えて、捕球まで約'+rise+'cmすくい上げる');
-  if(ideal.isSide)parts.push('横の際どい球：外側に構えて捕球前'+preRet+'cm＋捕球後'+
-    postRet+'cm、合計約'+(preRet+postRet)+'cmゾーンへ戻す');
-  if(ideal.isHigh&&!ideal.isLow)parts.push('高め：上から約'+down+'cm引き下げる');
-  if(!ideal.isLow&&!ideal.isHigh&&!ideal.isSide)
-    parts.push('真ん中付近：構えからほとんど動かず、静かに受ける');
-  if(ideal.isLow||ideal.isSide)parts.push('捕球後は外へ流さず止める');
-  $('replayDesc').innerHTML=parts.join('。')+'。'+
-    '<span class="legend"><span class="g">緑＝理想のゴースト</span>／'+
-    '<span class="b">青＝自分の捕球前</span>／<span class="o">橙＝自分の捕球後</span>／黄＝サイン</span>';
-  $('replayProgFill').style.width='0%';
   resultCard.hidden=true;mainBtn.hidden=true;
   $('replayHud').hidden=false;
-  $('pitcherChip').style.pointerEvents='none';
-  phaseLabel.textContent='理想リプレイ';
+  setReplayChrome(true);
   beep(520,0.07,'sine',0.05);
 }
 function endIdealReplay(){
@@ -1818,9 +2416,8 @@ function endIdealReplay(){
     prevPocket={x:pocket.x,y:pocket.y};pocketVel={x:0,y:0};
   }
   $('replayHud').hidden=true;
-  $('pitcherChip').style.pointerEvents='';
+  setReplayChrome(false);
   resultCard.hidden=false;
-  phaseLabel.textContent=(pitchIdx+1)+'球目終了';
   setBtn(pitchIdx+1>=TOTAL?'結果を見る':'次の球へ',true);
 }
 function updateIdealReplay(now,dt){
@@ -1842,12 +2439,10 @@ function updateIdealReplay(now,dt){
   setIdealRibbon(u);
   idealGhostRing.position.copy(cmToPlate(pos,0.06));
   idealCatchRing.scale.setScalar(1+Math.sin(now/180)*0.08);
-  $('replayProgFill').style.width=(u*100)+'%';
-  /* hold the final pose + description until the catcher taps
+  /* hold the final pose until the catcher taps
      結果に戻る (or Space / Escape), so the ideal finish can be studied */
   if(u>=1&&!replay.doneFlag){
     replay.doneFlag=true;
-    phaseLabel.textContent='理想リプレイ終了';
     beep(660,0.07,'sine',0.05);
   }
 }
@@ -1937,10 +2532,11 @@ function showAbsWindow(){
   absWindowActive=true;absWindowStart=performance.now();
   absBtn.hidden=false;absBtn.disabled=false;
   absTimer.hidden=false;absTimerFill.style.transform='scaleX(1)';
-  absBtnLabel.innerHTML='ABSチャレンジ（残り'+absLeft+'回） <span class="rej">拒否率1%</span>';
+  absBtnLabel.innerHTML='ABSチャレンジ（残り'+absLeft+'回）';
   absReject.hidden=true;
 }
 function hideAbsBtn(){
+  if(callBeepTimer){clearTimeout(callBeepTimer);callBeepTimer=null;}
   absWindowActive=false;absBtn.hidden=true;absReject.hidden=true;
   var ov=$('callOverlay');if(ov)ov.hidden=true;
   if(callTimer){clearTimeout(callTimer);callTimer=null;}
@@ -1956,13 +2552,12 @@ function updateAbsWindow(now){
     return;
   }
   absTimerFill.style.transform='scaleX('+(1-elapsed/ABS_WINDOW_MS)+')';
-  absBtnLabel.innerHTML='ABSチャレンジ（残り'+absLeft+'回） <span class="rej">拒否率'+
-    Math.round(absRejectProb(elapsed)*100)+'%</span>';
 }
 function challengeAbs(){
   /* the ABS button is live from the catch moment, so it can be pressed
      while the post-catch movement is still being scored */
   if((state!=='call'&&state!=='post')||absOpen||!absWindowActive)return;
+  if(callBeepTimer){clearTimeout(callBeepTimer);callBeepTimer=null;}
   var elapsed=performance.now()-absWindowStart;
   if(state==='post')finishPitch();      /* finalise scoring first */
   if(elapsed>=ABS_WINDOW_MS){absWindowActive=false;absBtn.hidden=true;enterResult();return;}
@@ -1971,8 +2566,7 @@ function challengeAbs(){
   if(Math.random()<p){                  /* umpire rejects: no replay, call stands,
                                            and the challenge is NOT spent */
     absBtn.hidden=true;$('callOverlay').hidden=true;
-    absRejectSub.textContent='チャレンジは認められず、判定維持（拒否率'+
-      Math.round(p*100)+'%・回数は減らない／ABS残り'+absLeft+'回）';
+    absRejectSub.textContent='チャレンジは認められず、判定維持（回数は減らない／ABS残り'+absLeft+'回）';
     absReject.hidden=false;
     beep(196,0.28,'triangle',0.1);
     if(navigator.vibrate)navigator.vibrate([40,60,40]);
@@ -1987,163 +2581,294 @@ function challengeAbs(){
   if(!overturned){absLeft=Math.max(0,absLeft-1);updateAbsHud();}
   openAbs();
 }
-function absIsStrike(){
-  return Math.abs(pitch.plate.x)<=ZONE_X_FT+BALL_R_FT&&
-         pitch.plate.z>=pitch.szBot-BALL_R_FT&&pitch.plate.z<=pitch.szTop+BALL_R_FT;
-}
-/* MLB-style ABS replay flow: CHALLENGE splash -> trajectory animation with
-   the camera sweeping from the pitcher side toward the zone -> freeze on the
-   2D zone rectangle at the middle plane of the plate -> BALL/STRIKE with the
-   inches off the zone -> CALL CONFIRMED / CALL OVERTURNED. */
-var absStage=0;
-function absEdgeInches(){
-  /* signed distance from the zone edge, ball radius included:
-     >0 = inches off (ball), <=0 = inches inside the edge (strike) */
-  var edgeFt=Math.max(Math.abs(pitch.plate.x)-ZONE_X_FT,
-                      pitch.plate.z-pitch.szTop,pitch.szBot-pitch.plate.z);
-  return (edgeFt-BALL_R_FT)*12;
-}
-function drawAbsZone(strike){
+/* MLB-style ABS replay flow (~5.5s): CHALLENGE splash -> 3D camera
+   behind the pitcher on the diagonal, dotted trajectory running to
+   home -> camera wraps around to face the zone from the catcher side
+   and the ball freezes on the middle plane of the plate, cross-section
+   ring + contact point showing the touch -> 2D verdict panel (plate
+   shape under the white frame, ball drawn to scale, contact area
+   highlighted and magnified when it grazes) -> BALL/STRIKE with the
+   inches off/inside -> CALL CONFIRMED / CALL OVERTURNED.
+   Judgement itself lives in absMeasureFor() above. */
+var absStage=0,absKeys=null;
+function drawAbsZone(m){
+  /* Broadcast-style verdict panel, drawn to scale from absMeasure():
+     home plate under the white 17in frame, the ball at true radius,
+     the part of the ball inside the frame tinted, the nearest frame
+     point ringed, the measured gap/overlap segment thick, a distance
+     pill, and a magnified inset of the contact area when the ball
+     grazes (or nearly grazes) the frame. Catcher view throughout:
+     scene +x is screen-left, matching the game and the 3D replay's
+     final camera. Bounds adapt so a far-off ball stays in frame
+     without changing the ball-to-zone scale. */
   var svg=$('absZoneSvg');
-  var zoneHIn=(pitch.szTop-pitch.szBot)*12;               /* 53.5% - 27% of height */
-  var scale=Math.min(148/17,182/zoneHIn);                 /* px per inch */
-  var zw=17*scale,zh=zoneHIn*scale;
-  var zx=110-zw/2,zy=26;
-  /* catcher view: scene +x is screen-left */
-  var cx=110-pitch.plate.x*12*scale;
-  var cy=zy+(pitch.szTop-pitch.plate.z)*12*scale;
-  var r=1.45*scale;
-  var plateY=zy+zh+16,pw=zw/2;
+  var W=340,H=380,rIn=BALL_R_IN;
+  var bx=-m.xIn,by=m.zIn;                    /* ball centre, screen inches */
+  var nx=-m.nearestXIn,ny=m.nearestZIn;      /* nearest frame point */
+  var cyIn=(m.topIn+m.botIn)/2;
+  var plateTopIn=Math.min(m.botIn,by-rIn)-1.9;
+  var minX=Math.min(-ZONE_HALF_IN,bx-rIn)-2.4;
+  var maxX=Math.max(ZONE_HALF_IN,bx+rIn)+2.4;
+  var minY=plateTopIn-5.2-1.4;
+  var maxY=Math.max(m.topIn,by+rIn)+2.6;
+  if(maxX-minX<27){var cx0=(minX+maxX)/2;minX=cx0-13.5;maxX=cx0+13.5;}
+  if(maxY-minY<35){var cy0=(minY+maxY)/2;minY=cy0-17.5;maxY=cy0+17.5;}
+  var scale=Math.min((W-14)/(maxX-minX),(H-42)/(maxY-minY));
+  var bcx=(minX+maxX)/2,bcy=(minY+maxY)/2;
+  function X(x){return W/2+(x-bcx)*scale;}
+  function Y(y){return 36+(H-36)/2-(y-bcy)*scale;}
+  function n(v){return v.toFixed(1);}
+  var zx=X(-ZONE_HALF_IN),zy=Y(m.topIn),zw=17*scale,zh=m.zoneHIn*scale;
+  var cx=X(bx),cy=Y(by),r=rIn*scale;
+  var npx=X(nx),npy=Y(ny);
+  var col=m.strike?'#9ed95e':'#ff8a70';
+  function zoneRect(sw){
+    return '<rect x="'+n(zx)+'" y="'+n(zy)+'" width="'+n(zw)+'" height="'+n(zh)+
+      '" fill="'+(m.strike?'rgba(158,217,94,.13)':'rgba(255,255,255,.06)')+
+      '" stroke="#ffffff" stroke-width="'+sw+'"/>';
+  }
+  function ballArt(sw){
+    var s='<circle cx="'+n(cx)+'" cy="'+n(cy)+'" r="'+n(r)+
+      '" fill="#ffffff" stroke="'+col+'" stroke-width="'+sw+'"/>';
+    if(m.strike)
+      s+='<circle cx="'+n(cx)+'" cy="'+n(cy)+'" r="'+n(r)+
+        '" fill="rgba(141,255,64,.45)" clip-path="url(#absZoneClip)"/>';
+    s+='<path d="M '+n(cx-r*0.62)+' '+n(cy-r*0.78)+' Q '+n(cx-r*0.08)+' '+n(cy)+
+       ' '+n(cx-r*0.62)+' '+n(cy+r*0.78)+
+       '" fill="none" stroke="#c0392b" stroke-width="'+(sw*0.62)+'"/>';
+    s+='<path d="M '+n(cx+r*0.62)+' '+n(cy-r*0.78)+' Q '+n(cx+r*0.08)+' '+n(cy)+
+       ' '+n(cx+r*0.62)+' '+n(cy+r*0.78)+
+       '" fill="none" stroke="#c0392b" stroke-width="'+(sw*0.62)+'"/>';
+    return s;
+  }
+  /* measured segment: ball edge point -> nearest frame point */
+  var dx=npx-cx,dy=npy-cy,dl=Math.hypot(dx,dy);
+  var ex=cx,ey=cy;
+  if(dl>0.01){ex=cx+dx/dl*r;ey=cy+dy/dl*r;}
+  function segmentArt(sw){
+    var s='<line x1="'+n(cx)+'" y1="'+n(cy)+'" x2="'+n(npx)+'" y2="'+n(npy)+
+      '" stroke="#ffd166" stroke-width="'+(sw*0.42)+
+      '" stroke-dasharray="'+(sw*1.5)+' '+(sw*1.15)+'" opacity=".85"/>';
+    if(!m.centreInside&&dl>0.01){
+      s+='<line x1="'+n(ex)+'" y1="'+n(ey)+'" x2="'+n(npx)+'" y2="'+n(npy)+
+        '" stroke="'+col+'" stroke-width="'+sw+'" stroke-linecap="round"/>';
+      s+='<line x1="'+n(ex)+'" y1="'+n(ey)+'" x2="'+n(npx)+'" y2="'+n(npy)+
+        '" stroke="#ffffff" stroke-width="'+(sw*0.34)+'" stroke-linecap="round"/>';
+    }
+    s+='<circle cx="'+n(npx)+'" cy="'+n(npy)+'" r="'+(sw*2.6)+
+      '" fill="none" stroke="#ffd166" stroke-width="'+(sw*0.55)+'" opacity=".45"/>';
+    s+='<circle cx="'+n(npx)+'" cy="'+n(npy)+'" r="'+(sw*1.55)+
+      '" fill="none" stroke="#ffd166" stroke-width="'+(sw*0.85)+'"/>';
+    s+='<circle cx="'+n(npx)+'" cy="'+n(npy)+'" r="'+(sw*0.62)+'" fill="#ffd166"/>';
+    return s;
+  }
   var s='';
-  s+='<polygon points="'+(110-pw)+','+plateY+' '+(110+pw)+','+plateY+' '+(110+pw)+','+(plateY+13)+
-     ' 110,'+(plateY+26)+' '+(110-pw)+','+(plateY+13)+
-     '" fill="rgba(255,255,255,.85)"/>';
-  s+='<rect x="'+zx+'" y="'+zy+'" width="'+zw+'" height="'+zh+
-     '" fill="rgba(216,247,163,.07)" stroke="#ffffff" stroke-width="3"/>';
-  /* dashed guides from the ball centre to the nearest zone edges */
-  var gx=clamp(cx,zx,zx+zw),gy=clamp(cy,zy,zy+zh);
-  s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+gx+'" y2="'+cy+
-     '" stroke="#ffd166" stroke-width="1.6" stroke-dasharray="4 3"/>';
-  s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+cx+'" y2="'+gy+
-     '" stroke="#ffd166" stroke-width="1.6" stroke-dasharray="4 3"/>';
-  s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#ffffff" stroke="'+
-     (strike?'#9ed95e':'#ff9c8a')+'" stroke-width="2.6"/>';
-  s+='<path d="M '+(cx-r*0.62)+' '+(cy-r*0.78)+' Q '+(cx-r*0.1)+' '+cy+' '+(cx-r*0.62)+' '+(cy+r*0.78)+
-     '" fill="none" stroke="#c0392b" stroke-width="1.8"/>';
-  s+='<path d="M '+(cx+r*0.62)+' '+(cy-r*0.78)+' Q '+(cx+r*0.1)+' '+cy+' '+(cx+r*0.62)+' '+(cy+r*0.78)+
-     '" fill="none" stroke="#c0392b" stroke-width="1.8"/>';
+  s+='<defs><clipPath id="absZoneClip"><rect x="'+n(zx)+'" y="'+n(zy)+
+     '" width="'+n(zw)+'" height="'+n(zh)+'"/></clipPath>'+
+     '<clipPath id="absInsetClip"><rect id="absInsetRect" x="0" y="0" width="118" height="118" rx="14"/></clipPath></defs>';
+  s+='<rect x="4" y="4" width="'+(W-8)+'" height="'+(H-8)+
+     '" rx="18" fill="rgba(8,19,30,.93)" stroke="rgba(255,255,255,.25)"/>';
+  s+='<text x="18" y="27" fill="#ffffff" font-size="15" font-weight="900" letter-spacing="2">ABS</text>';
+  s+='<text x="'+(W-18)+'" y="27" fill="#a9c4d8" font-size="10.5" font-weight="700" '+
+     'letter-spacing="1.5" text-anchor="end">PLATE PLANE ・ 17 in</text>';
+  /* home plate under the frame, same width */
+  var pp=[[-ZONE_HALF_IN,plateTopIn],[ZONE_HALF_IN,plateTopIn],
+          [ZONE_HALF_IN,plateTopIn-2.4],[0,plateTopIn-5.2],
+          [-ZONE_HALF_IN,plateTopIn-2.4]];
+  s+='<polygon points="'+pp.map(function(p){return n(X(p[0]))+','+n(Y(p[1]));}).join(' ')+
+     '" fill="#ece9e0" stroke="#8b95a0" stroke-width="1.6"/>';
+  s+=zoneRect(0.1);                          /* fill first, frame redrawn on top */
+  s+='<ellipse cx="'+n(cx+3)+'" cy="'+n(cy+r*0.92)+'" rx="'+n(r*0.85)+'" ry="'+n(r*0.24)+
+     '" fill="rgba(0,0,0,.35)"/>';
+  s+=ballArt(3);
+  s+=zoneRect(3.4);                          /* white frame over the ball: touch is visible */
+  s+=segmentArt(4.6);
+  if(m.grazing)
+    s+='<text x="'+n(clamp(npx,34,W-34))+'" y="'+n(clamp(npy-17,48,H-14))+
+       '" fill="#ffd166" font-size="11.5" font-weight="900" text-anchor="middle">接触点</text>';
+  /* distance pill beside the measured segment */
+  var pillTxt=inchStr(m.displayIn).replace('<','&lt;')+' in '+(m.strike?'inside':'off');
+  var midx=m.centreInside?(cx+npx)/2:(ex+npx)/2;
+  var midy=m.centreInside?(cy+npy)/2:(ey+npy)/2;
+  var px=-(npy-cy),py=(npx-cx),pl=Math.hypot(px,py)||1;px/=pl;py/=pl;
+  if(px*(midx-X(0))+py*(midy-Y(cyIn))<0){px=-px;py=-py;}
+  var pillW=20+pillTxt.length*7.1;
+  /* offset far enough that the pill never covers the ball or segment */
+  var pillOff=34+Math.abs(px)*Math.max(0,pillW/2-12);
+  var pillX=clamp(midx+px*pillOff,pillW/2+10,W-pillW/2-10);
+  var pillY=clamp(midy+py*pillOff,52,H-24);
+  /* distance pill stays hidden until the BALL/STRIKE reveal, so the
+     numeric result is never shown ahead of the verdict (absFrame) */
+  s+='<g class="absPill" opacity="0" style="transition:opacity .35s">';
+  s+='<rect x="'+n(pillX-pillW/2)+'" y="'+n(pillY-13)+'" width="'+n(pillW)+
+     '" height="26" rx="13" fill="rgba(5,12,20,.92)" stroke="'+col+'" stroke-width="1.8"/>';
+  s+='<text x="'+n(pillX)+'" y="'+n(pillY+4.5)+'" fill="#ffffff" font-size="13" '+
+     'font-weight="900" text-anchor="middle">'+pillTxt+'</text></g>';
+  /* magnified inset of the contact area when the call is close */
+  if(Math.abs(m.edgeIn)<=2.2&&!m.fullyInside){
+    var zoom=2.6,isz=118;
+    var ix=bx>=0?14:W-14-isz;
+    var iy=by>=cyIn?H-14-isz:44;
+    s+='<g clip-path="url(#absInsetClip)">';
+    s+='<rect x="'+ix+'" y="'+iy+'" width="'+isz+'" height="'+isz+'" fill="#0d1d2c"/>';
+    s+='<g transform="translate('+n(ix+isz/2)+' '+n(iy+isz/2)+') scale('+zoom+
+       ') translate('+n(-npx)+' '+n(-npy)+')">';
+    s+=zoneRect(3.4/zoom);
+    s+=ballArt(3/zoom);
+    s+=zoneRect(3.4/zoom);
+    s+=segmentArt(4.6/zoom);
+    s+='</g></g>';
+    s+='<rect x="'+ix+'" y="'+iy+'" width="'+isz+'" height="'+isz+'" rx="14" '+
+       'fill="none" stroke="#ffd166" stroke-width="2"/>';
+    s+='<rect x="'+ix+'" y="'+iy+'" width="62" height="20" rx="9" fill="rgba(5,12,20,.9)"/>';
+    s+='<text x="'+(ix+8)+'" y="'+(iy+14)+'" fill="#ffd166" font-size="11" '+
+       'font-weight="900">拡大 ×2.6</text>';
+    /* fix the inset clip rect position (declared at origin in defs) */
+    s=s.replace('id="absInsetRect" x="0" y="0"',
+                'id="absInsetRect" x="'+ix+'" y="'+iy+'"');
+  }
   svg.innerHTML=s;
 }
 function openAbs(){
   if(state!=='call'||!lastResult||absOpen)return;
   $('callOverlay').hidden=true;
-  absOpen=true;absStart=performance.now();absStage=0;
+  absOpen=true;absStart=performance.now();absStage=0;catchFlash.visible=false;
   absBtn.disabled=true;absBtnLabel.textContent='ABS検証済み';absTimer.hidden=true;
   resultCard.hidden=true;mainBtn.hidden=true;
   mittGroup.visible=false;zoneGroup.visible=false;signGroup.visible=false;
   /* no catch trajectory in the ABS replay: hide the mitt trail ribbon,
      the live ball trail and the catch marker -- only the ball trajectory
-     (trajLine/trajDone) and the zone rectangle are shown */
+     and the zone frame are shown */
   trailRibbon.visible=false;ballTrail.visible=false;catchMarker.visible=false;
   buildAbsBox(pitch.szTop,pitch.szBot);
   absGroup.visible=true;
-  /* full trajectory + traveled part */
+  /* faint full trajectory, gold traveled line, dotted trail points */
   var pts=[];
-  for(var i=0;i<=70;i++)pts.push(ballAt(pitch,pitch.T*i/70));
+  for(var i=0;i<=90;i++)pts.push(ballAt(pitch,pitch.T*i/90));
   trajLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
-    new THREE.LineDashedMaterial({color:0xffffff,transparent:true,opacity:0.35,
+    new THREE.LineDashedMaterial({color:0xffffff,transparent:true,opacity:0.22,
       dashSize:0.7,gapSize:0.5}));
   trajLine.computeLineDistances();absGroup.add(trajLine);
   trajDone=new THREE.Line(new THREE.BufferGeometry(),
-    new THREE.LineBasicMaterial({color:0xffd166,linewidth:2}));
+    new THREE.LineBasicMaterial({color:0xffd166,transparent:true,opacity:0.9}));
   absGroup.add(trajDone);
+  absTrailPts=new THREE.Points(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.PointsMaterial({color:0xffd166,size:0.17,sizeAttenuation:true,
+      transparent:true,opacity:0.95,depthWrite:false}));
+  absTrailPts.geometry.setDrawRange(0,0);
+  absTrailPts.renderOrder=8;absGroup.add(absTrailPts);
   ball.visible=true;
-  var strike=absIsStrike();
+  /* true ball size in the replay: the in-game ball is drawn 1.28x for
+     readability, which would fake a touch the judgement denies */
+  ball.scale.setScalar(1/1.28);
+  ball.position.copy(ballAt(pitch,0));
+  var m=absMeasure();
+  var strike=m.strike;
   var changed=strike!==(lastResult.call==='strike');
-  var offIn=absEdgeInches();
-  drawAbsZone(strike);
+  drawAbsZone(m);
   $('absCall').textContent=strike?'STRIKE':'BALL';
   $('absCall').className=strike?'strike':'ball';
-  $('absDist').innerHTML=strike?
-    Math.abs(offIn).toFixed(1)+' inches inside <span class="cm">（ゾーン内側に約'+
-      fmt(Math.abs(offIn)*2.54)+'cm）</span>':
-    offIn.toFixed(1)+' inches off <span class="cm">（ゾーンから約'+
-      fmt(offIn*2.54)+'cm外）</span>';
+  $('absDist').innerHTML=absDistText(m);
   $('absChange').textContent=changed?'CALL OVERTURNED（判定変更）':'CALL CONFIRMED（判定維持）';
   $('absChange').className=changed?'changed':'kept';
   $('absCompare').innerHTML=
     '審判：<b>'+(lastResult.call==='strike'?'ストライク':'ボール')+'</b>'+
     '　→　ABS：<b>'+(strike?'ストライク':'ボール')+'</b><br>'+
-    'プレート中央面で判定。ボールの一部でもゾーン（幅17インチ）に触れればストライク<br>'+
-    'ABS残り <b>'+absLeft+'回</b>'+(changed?'（判定変更成功のため回数は減らない）':'（判定維持のため1回消費）');
-  ['absCall','absDist','absChange','absCompare'].forEach(function(id){
+    'プレート中央面の枠（幅17in／高さ'+fmt(m.botIn)+'〜'+fmt(m.topIn)+'in）で判定<br>'+
+    'ボールが枠に少しでも触れればストライク。距離はボール端と枠端の最短距離';
+  $('absLeftLine').textContent='ABS残り '+absLeft+'回'+
+    (changed?'（判定変更成功のため回数は減らない）':'（判定維持のため1回消費）');
+  ['absCall','absDist','absChange','absCompare','absLeftLine','absTapHint'].forEach(function(id){
     $(id).classList.remove('on');
   });
+  absVerdict.classList.remove('final');
   absVerdict.hidden=true;
   var dim=$('absDim');dim.hidden=true;dim.classList.remove('on');
   var splash=$('absChallenge');
   splash.hidden=true;void splash.offsetWidth;splash.hidden=false;  /* restart animation */
-  absViewLabel.textContent='ABS CHALLENGE（タップで戻る）';
+  absViewLabel.textContent='ABS CHALLENGE';
   absViewLabel.hidden=false;
+  /* camera path: behind the pitcher on the diagonal -> around the side
+     -> square-on to the frame from the catcher side, gentle dolly-in
+     while the verdict panel is up */
+  var cy=(pitch.szTop+pitch.szBot)/2;
+  absKeys=[
+    {ms:0,   pos:[17,10.5,86], look:[0,3.2,34]},
+    {ms:1100,pos:[15,8,58],    look:[0,2.7,12]},
+    {ms:2100,pos:[10,5.2,18],  look:[0,cy,0]},
+    {ms:2900,pos:[3.5,3.6,-7.5],look:[0,cy,0]},
+    {ms:3400,pos:[0,cy+0.55,-10.5],look:[0,cy,0]},
+    {ms:8500,pos:[0,cy+0.45,-9.2], look:[0,cy,0]}
+  ];
   beep(520,0.12,'triangle',0.07);
 }
 function closeAbs(){
   absOpen=false;
-  absVerdict.hidden=true;absViewLabel.hidden=true;
+  absVerdict.hidden=true;absVerdict.classList.remove('final');
+  absViewLabel.hidden=true;
   $('absChallenge').hidden=true;
   var dim=$('absDim');dim.hidden=true;dim.classList.remove('on');
   absGroup.visible=false;mittGroup.visible=true;zoneGroup.visible=true;
   trailRibbon.visible=true;ballTrail.visible=true;catchMarker.visible=true;
-  ball.visible=false;
+  ball.visible=false;ball.scale.setScalar(1);
   camera.position.set(CAM.x,CAM.y,CAM.z);camera.lookAt(CAM_LOOK);
   if(state==='call'||state==='result')enterResult();
 }
 absBtn.addEventListener('click',challengeAbs);
-var ABS_KEYS=[   /* pitcher-side diagonal, sweeping in to face the zone */
-  {t:0,   pos:[12,6,21],   look:[0,2.6,9]},
-  {t:0.42,pos:[9,4.6,5],   look:[0,2.45,0]},
-  {t:0.60,pos:[0,3.1,-9.5],look:[0,2.45,0]},
-  {t:1,   pos:[0,3.1,-9.5],look:[0,2.45,0]}
-];
-var ABS_TOTAL_MS=5200;
 function absFrame(now){
   var elapsed=now-absStart;
-  var t=clamp(elapsed/ABS_TOTAL_MS,0,1);
-  var a=ABS_KEYS[0],b=ABS_KEYS[ABS_KEYS.length-1];
-  for(var i=1;i<ABS_KEYS.length;i++)
-    if(t<=ABS_KEYS[i].t){a=ABS_KEYS[i-1];b=ABS_KEYS[i];break;}
-  var u=b.t>a.t?clamp((t-a.t)/(b.t-a.t),0,1):1;
+  var a=absKeys[0],b=absKeys[absKeys.length-1];
+  for(var i=1;i<absKeys.length;i++)
+    if(elapsed<=absKeys[i].ms){a=absKeys[i-1];b=absKeys[i];break;}
+  var u=b.ms>a.ms?clamp((elapsed-a.ms)/(b.ms-a.ms),0,1):1;
   u=u*u*(3-2*u);
   camera.position.set(lerp(a.pos[0],b.pos[0],u),lerp(a.pos[1],b.pos[1],u),lerp(a.pos[2],b.pos[2],u));
   camera.lookAt(lerp(a.look[0],b.look[0],u),lerp(a.look[1],b.look[1],u),lerp(a.look[2],b.look[2],u));
-  /* ball travels after the CHALLENGE splash, freezes at the plate plane */
-  var p=clamp((elapsed-650)/2100,0,1);
-  ball.position.copy(ballAt(pitch,pitch.T*p));
-  ball.rotation.x+=0.25;
+  /* ball runs to home after the CHALLENGE splash and freezes exactly
+     on the middle plane of the plate (ballAt(T) = plate x/z, z=0);
+     the cross-section ring and contact marker appear at the freeze */
+  var p=clamp((elapsed-750)/1850,0,1);
+  var pe=p<1?p:1;
+  ball.position.copy(ballAt(pitch,pitch.T*pe));
+  if(p<1)ball.rotation.x+=0.25;
   var pts=[];
-  for(var j=0;j<=Math.max(2,70*p);j++)pts.push(ballAt(pitch,pitch.T*(j/70)));
+  for(var j=0;j<=Math.max(2,90*pe);j++)pts.push(ballAt(pitch,pitch.T*(j/90)));
   trajDone.geometry.setFromPoints(pts);
-  if(absStage<1&&elapsed>=1150){absStage=1;$('absChallenge').hidden=true;}
-  if(absStage<2&&elapsed>=2900){          /* freeze: 2D zone rectangle panel */
+  if(absTrailPts)absTrailPts.geometry.setDrawRange(0,Math.floor(91*pe));
+  var frozen=p>=1;
+  if(absCrossSection)absCrossSection.visible=frozen;
+  if(absContactMarker){
+    absContactMarker.visible=frozen;
+    if(frozen)absContactMarker.scale.setScalar(1+Math.sin(elapsed/160)*0.13);
+  }
+  if(absStage<1&&elapsed>=950){absStage=1;$('absChallenge').hidden=true;}
+  if(absStage<2&&elapsed>=3600){   /* front freeze held, then 2D panel */
     absStage=2;
     var dim=$('absDim');dim.hidden=false;
     requestAnimationFrame(function(){dim.classList.add('on')});
     absVerdict.hidden=false;
   }
-  if(absStage<3&&elapsed>=3450){          /* BALL / STRIKE + inches off */
+  if(absStage<3&&elapsed>=4100){   /* BALL / STRIKE + inches off/inside */
     absStage=3;
     $('absCall').classList.add('on');$('absDist').classList.add('on');
+    var pill=document.querySelector('#absZoneSvg .absPill');
+    if(pill)pill.setAttribute('opacity','1');
     beep(absIsStrike()?880:440,0.2,'triangle',0.1);
   }
-  if(absStage<4&&elapsed>=4200){          /* CALL CONFIRMED / OVERTURNED */
+  if(absStage<4&&elapsed>=4800){   /* final ABS result screen: hold it */
     absStage=4;
+    absVerdict.classList.add('final');
     $('absChange').classList.add('on');$('absCompare').classList.add('on');
+    $('absLeftLine').classList.add('on');$('absTapHint').classList.add('on');
+    absViewLabel.textContent='ABS結果';
     beep(660,0.14,'triangle',0.08);
   }
-  if(elapsed>=6000)closeAbs();            /* replay done -> result card */
+  if(elapsed>=8500)closeAbs();     /* result held ~3.7s -> per-pitch result */
 }
 stage.addEventListener('pointerdown',function(){
-  if(absOpen&&performance.now()-absStart>700)closeAbs();
+  /* taps only advance once the ABS result screen is up; no early reveal */
+  if(absOpen&&absStage>=4)closeAbs();
 });
 
 /* ================= main loop ================= */
@@ -2199,7 +2924,7 @@ function frame(now){
     ball.position.copy(posePitcher(ph,hand,armAngle));
     if(elapsed>=windupDur)release();
   }else if(state==='flight'){
-    posePitcher(1+clamp(elapsed/360,0,1)*0.25,hand,armAngle);
+    posePitcher(1+clamp(elapsed/288,0,1)*0.25,hand,armAngle);   /* follow-through also 1.25x */
     var p=clamp(elapsed/pitch.flightMs,0,1);
     ball.visible=true;
     ball.position.copy(ballAt(pitch,pitch.T*p));
@@ -2229,6 +2954,23 @@ function frame(now){
   }
   updateAbsWindow(now);
   updateTrail(now);
+  /* fade the strike-zone frame out once the delivery starts, back
+     in after the catch (post / call / result / replay) */
+  var zoneTarget=(state==='windup'||state==='flight')?0:1;
+  if(reduced)zoneAlpha=zoneTarget;
+  else{
+    zoneAlpha+=(zoneTarget-zoneAlpha)*(1-Math.exp(-dt/120));
+    if(Math.abs(zoneTarget-zoneAlpha)<0.01)zoneAlpha=zoneTarget;
+  }
+  applyZoneAlpha();
+  if(catchFlash.visible){
+    var fu=(now-catchFlashStart)/650;
+    if(fu>=1)catchFlash.visible=false;
+    else{
+      if(!reduced)catchFlash.scale.setScalar(0.6+1.35*fu);
+      catchFlash.material.opacity=0.95*(1-fu);
+    }
+  }
   renderer.render(scene,camera);
 }
 resize();
