@@ -2548,7 +2548,7 @@ mainBtn.addEventListener('click',mainAction);
    The button is offered for 2 seconds after the call. The longer the
    catcher waits, the likelier the umpire rejects the challenge:
    reject probability rises linearly from 1% (instant) to 15% (at 2s). */
-var absOpen=false,absStart=0;
+var absOpen=false,absStart=0,absPath=[],absPathLen=0;
 var ABS_WINDOW_MS=2000,absWindowStart=0,absWindowActive=false,absRejectTimer=null;
 var absVerdict=$('absVerdict'),absViewLabel=$('absViewLabel');
 var absBtnLabel=$('absBtnLabel'),absTimer=$('absTimer'),absTimerFill=$('absTimerFill');
@@ -2834,6 +2834,32 @@ function openAbs(){
     {ms:4100,pos:[0,cy+0.55,-10.5],look:[0,cy,0]},
     {ms:8500,pos:[0,cy+0.45,-9.2], look:[0,cy,0]}
   ];
+  /* arc-length table so the camera moves at constant speed */
+  absPath=[];absPathLen=0;
+  (function(){
+    function cr(p0,p1,p2,p3,t){var t2=t*t,t3=t2*t;
+      return 0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);}
+    function sample(ms){
+      var ki=absKeys.length-1;
+      for(var i=1;i<absKeys.length;i++)if(ms<=absKeys[i].ms){ki=i;break;}
+      var a=absKeys[ki-1],b=absKeys[ki];
+      var u=b.ms>a.ms?clamp((ms-a.ms)/(b.ms-a.ms),0,1):1;
+      var k0=absKeys[Math.max(0,ki-2)],k3=absKeys[Math.min(absKeys.length-1,ki+1)];
+      return {
+        pos:[cr(k0.pos[0],a.pos[0],b.pos[0],k3.pos[0],u),
+             cr(k0.pos[1],a.pos[1],b.pos[1],k3.pos[1],u),
+             cr(k0.pos[2],a.pos[2],b.pos[2],k3.pos[2],u)],
+        look:[cr(k0.look[0],a.look[0],b.look[0],k3.look[0],u),
+              cr(k0.look[1],a.look[1],b.look[1],k3.look[1],u),
+              cr(k0.look[2],a.look[2],b.look[2],k3.look[2],u)]};
+    }
+    var prev=null;
+    for(var ms=0;ms<=4100;ms+=10){
+      var sm=sample(ms);
+      if(prev)absPathLen+=Math.hypot(sm.pos[0]-prev.pos[0],sm.pos[1]-prev.pos[1],sm.pos[2]-prev.pos[2]);
+      sm.d=absPathLen;absPath.push(sm);prev=sm;
+    }
+  })();
   beep(520,0.12,'triangle',0.07);
 }
 function closeAbs(){
@@ -2851,25 +2877,22 @@ function closeAbs(){
 absBtn.addEventListener('click',challengeAbs);
 function absFrame(now){
   var elapsed=now-absStart;
-  var ki=absKeys.length-1;
-  for(var i=1;i<absKeys.length;i++)
-    if(elapsed<=absKeys[i].ms){ki=i;break;}
-  var a=absKeys[ki-1],b=absKeys[ki];
-  var u=b.ms>a.ms?clamp((elapsed-a.ms)/(b.ms-a.ms),0,1):1;
-  u=u*u*u*(u*(u*6-15)+10); /* smootherstep: no velocity jumps at keys */
-  function cr(p0,p1,p2,p3,t){
-    var t2=t*t,t3=t2*t;
-    return 0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);
+  /* constant-speed camera: distance along the path grows linearly
+     with time (gentle ease only in the first/last 8%) */
+  var ct=clamp(elapsed/4100,0,1);
+  var ease=ct<0.08?ct*ct/0.08:(ct>0.92?1-(1-ct)*(1-ct)/0.08:ct);
+  var targetD=absPathLen*(0.08*0.5+ (ease- (ct<0.08?0:0)) ); /* placeholder replaced below */
+  targetD=absPathLen*clamp(ease,0,1);
+  var lo=0,hi=absPath.length-1;
+  while(lo<hi){var mid=(lo+hi)>>1;if(absPath[mid].d<targetD)lo=mid+1;else hi=mid;}
+  var s1=absPath[Math.max(0,lo-1)],s2=absPath[lo];
+  var fu=s2.d>s1.d?clamp((targetD-s1.d)/(s2.d-s1.d),0,1):0;
+  camera.position.set(lerp(s1.pos[0],s2.pos[0],fu),lerp(s1.pos[1],s2.pos[1],fu),lerp(s1.pos[2],s2.pos[2],fu));
+  camera.lookAt(lerp(s1.look[0],s2.look[0],fu),lerp(s1.look[1],s2.look[1],fu),lerp(s1.look[2],s2.look[2],fu));
+  if(elapsed>4100){ /* slow dolly-in while verdict is up */
+    var du=clamp((elapsed-4100)/4400,0,1);
+    camera.position.z=lerp(camera.position.z,-9.2,du);
   }
-  var k0=absKeys[Math.max(0,ki-2)],k3=absKeys[Math.min(absKeys.length-1,ki+1)];
-  camera.position.set(
-    cr(k0.pos[0],a.pos[0],b.pos[0],k3.pos[0],u),
-    cr(k0.pos[1],a.pos[1],b.pos[1],k3.pos[1],u),
-    cr(k0.pos[2],a.pos[2],b.pos[2],k3.pos[2],u));
-  camera.lookAt(
-    cr(k0.look[0],a.look[0],b.look[0],k3.look[0],u),
-    cr(k0.look[1],a.look[1],b.look[1],k3.look[1],u),
-    cr(k0.look[2],a.look[2],b.look[2],k3.look[2],u));
   /* ball runs to home after the CHALLENGE splash and freezes exactly
      on the middle plane of the plate (ballAt(T) = plate x/z, z=0);
      the cross-section ring and contact marker appear at the freeze */
