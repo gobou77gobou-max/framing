@@ -1969,7 +1969,7 @@ soundBtn.addEventListener('click',function(){
 });
 function setBtn(text,show){mainBtnText.textContent=text;mainBtn.hidden=!show;}
 function startSet(){
-  pitchIdx=0;totalScore=0;catches=0;steals=0;results=[];rankSubmitted=false;var rb=$('rankSubmit');if(rb){rb.disabled=false;$('rankMsg').textContent='';$('rankList').hidden=true;}
+  pitchIdx=0;totalScore=0;catches=0;steals=0;results=[];window.__rankSubmitted=false;var rb=$('rankSubmit');if(rb){rb.disabled=false;$('rankMsg').textContent='';$('rankList').hidden=true;}
   absLeft=ABS_PER_SET;updateAbsHud();
   $('totalScore').textContent='0';$('catchCount').textContent='0';$('stealCount').textContent='0';
   introCard.hidden=true;finalCard.hidden=true;resultCard.hidden=true;hideAbsBtn();
@@ -3008,7 +3008,7 @@ requestAnimationFrame(frame);
 
 /* ---- ranking (Supabase) ---- */
 var SB_URL='https://kealaizfpmoedffwtukl.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlYWxhaXpmcG1vZWRmZnd0dWtsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg4MDAyMzEsImV4cCI6MjExNDM3NjIzMX0.vqL4P8cmwAQ2HcxLJj7XBuS28pYrp0boVNGy7lYcXoA';
-var rankSubmitted=false;
+window.__rankSubmitted=false;
 function sbHeaders(){return {'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};}
 function escHtml(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function loadRanking(myName,myScore){
@@ -3028,15 +3028,15 @@ function loadRanking(myName,myScore){
 }
 document.getElementById('rankShow').addEventListener('click',function(){loadRanking(null,null);});
 document.getElementById('rankSubmit').addEventListener('click',function(){
-  if(rankSubmitted)return;
+  if(window.__rankSubmitted)return;
   var name=document.getElementById('rankName').value.trim(),msg=document.getElementById('rankMsg');
   if(!name){msg.textContent='名前を入れてね';return;}
-  rankSubmitted=true;document.getElementById('rankSubmit').disabled=true;msg.textContent='登録中…';
+  window.__rankSubmitted=true;document.getElementById('rankSubmit').disabled=true;msg.textContent='登録中…';
   fetch(SB_URL+'/rest/v1/scores',{method:'POST',headers:Object.assign(sbHeaders(),{'Prefer':'return=minimal'}),
     body:JSON.stringify({name:name.slice(0,20),score:parseInt(document.getElementById('finalPts').textContent,10)||0})})
   .then(function(r){if(!r.ok)throw new Error(r.status);
     msg.textContent='登録した。';loadRanking(name,parseInt(document.getElementById('finalPts').textContent,10)||0);})
-  .catch(function(){rankSubmitted=false;document.getElementById('rankSubmit').disabled=false;msg.textContent='登録できなかった。もう一度試して。';});
+  .catch(function(){window.__rankSubmitted=false;document.getElementById('rankSubmit').disabled=false;msg.textContent='登録できなかった。もう一度試して。';});
 });
 </script>
 </body>
