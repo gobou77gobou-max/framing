@@ -3012,7 +3012,7 @@ var rankSubmitted=false;
 function sbHeaders(){return {'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};}
 function escHtml(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function loadRanking(myName,myScore){
-  var list=$('rankList'),msg=$('rankMsg');
+  var list=document.getElementById('rankList'),msg=document.getElementById('rankMsg');
   list.hidden=false;list.innerHTML='<li>読み込み中…</li>';
   fetch(SB_URL+'/rest/v1/scores?select=name,score,created_at&order=score.desc,created_at.asc&limit=100',{headers:sbHeaders()})
   .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
@@ -3026,17 +3026,17 @@ function loadRanking(myName,myScore){
   })
   .catch(function(){list.innerHTML='<li>ランキングを読み込めなかった</li>';});
 }
-$('rankShow').addEventListener('click',function(){loadRanking(null,null);});
-$('rankSubmit').addEventListener('click',function(){
+document.getElementById('rankShow').addEventListener('click',function(){loadRanking(null,null);});
+document.getElementById('rankSubmit').addEventListener('click',function(){
   if(rankSubmitted)return;
-  var name=$('rankName').value.trim(),msg=$('rankMsg');
+  var name=document.getElementById('rankName').value.trim(),msg=document.getElementById('rankMsg');
   if(!name){msg.textContent='名前を入れてね';return;}
-  rankSubmitted=true;$('rankSubmit').disabled=true;msg.textContent='登録中…';
+  rankSubmitted=true;document.getElementById('rankSubmit').disabled=true;msg.textContent='登録中…';
   fetch(SB_URL+'/rest/v1/scores',{method:'POST',headers:Object.assign(sbHeaders(),{'Prefer':'return=minimal'}),
-    body:JSON.stringify({name:name.slice(0,20),score:totalScore})})
+    body:JSON.stringify({name:name.slice(0,20),score:parseInt(document.getElementById('finalPts').textContent,10)||0})})
   .then(function(r){if(!r.ok)throw new Error(r.status);
-    msg.textContent='登録した。';loadRanking(name,totalScore);})
-  .catch(function(){rankSubmitted=false;$('rankSubmit').disabled=false;msg.textContent='登録できなかった。もう一度試して。';});
+    msg.textContent='登録した。';loadRanking(name,parseInt(document.getElementById('finalPts').textContent,10)||0);})
+  .catch(function(){rankSubmitted=false;document.getElementById('rankSubmit').disabled=false;msg.textContent='登録できなかった。もう一度試して。';});
 });
 </script>
 </body>
