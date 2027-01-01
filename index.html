@@ -121,6 +121,7 @@
   #absViewLabel[hidden]{display:none}
   #credit{position:absolute;right:.7rem;bottom:calc(.55rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     z-index:4;font-size:.66rem;line-height:1.5;color:rgba(255,255,255,.6);text-align:right}
+  #credit[hidden]{display:none}
   .card{position:absolute;left:50%;transform:translateX(-50%);z-index:9;width:min(94vw,520px);
     background:rgba(10,18,14,.9);border:1px solid rgba(255,255,255,.16);border-radius:20px;
     padding:1.05rem 1.15rem 1.15rem;backdrop-filter:blur(14px);box-shadow:0 24px 60px rgba(0,0,0,.55)}
@@ -136,7 +137,26 @@
   .rules .num{flex:none;width:1.45rem;height:1.45rem;border-radius:50%;background:#dcf7a8;color:#16240f;
     display:grid;place-items:center;font-weight:800;font-size:.8rem;margin-top:.05rem}
   .rules b{color:#eaf7cf}
-  #resultCard{bottom:calc(5.6rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));padding:.95rem 1.1rem}
+  #resultCard{bottom:calc(5.6rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));padding:.95rem 1.1rem;
+    max-height:min(80dvh,740px);overflow-y:auto}
+  #replayBtn{display:block;width:100%;margin-top:.75rem;border:1px solid rgba(158,217,94,.75);
+    background:rgba(158,217,94,.16);color:#eaf7cf;border-radius:12px;padding:.68rem .9rem;
+    font:inherit;font-weight:800;font-size:.92rem;cursor:pointer;min-height:48px}
+  #replayBtn:active{transform:scale(.98)}
+  #replayHud{position:absolute;left:50%;transform:translateX(-50%);z-index:12;
+    top:calc(4.6rem + env(safe-area-inset-top,0px));
+    width:min(94vw,580px);background:rgba(8,16,11,.88);border:1px solid rgba(158,217,94,.55);
+    border-radius:16px;padding:.7rem .9rem .8rem;backdrop-filter:blur(10px);
+    box-shadow:0 18px 44px rgba(0,0,0,.5);text-align:center}
+  #replayHud[hidden]{display:none}
+  #replayDesc{font-size:.86rem;line-height:1.55;font-weight:700;color:#eef6e6}
+  #replayDesc .legend{display:block;margin-top:.25rem;font-size:.74rem;font-weight:600;color:#b9c9b9}
+  #replayDesc .g{color:#9ed95e}#replayDesc .b{color:#6db3ff}#replayDesc .o{color:#ff9a3d}
+  #replayProg{height:5px;border-radius:99px;background:rgba(255,255,255,.18);margin:.55rem 0 .65rem;overflow:hidden}
+  #replayProgFill{height:100%;width:0;background:#9ed95e;border-radius:99px}
+  #replayReturnBtn{border:0;border-radius:12px;background:#dcf7a8;color:#16240f;font:inherit;
+    font-weight:800;font-size:.92rem;padding:.65rem 1.4rem;min-height:48px;cursor:pointer}
+  #replayReturnBtn:active{transform:scale(.97)}
   .resultHead{display:flex;align-items:center;gap:1rem}
   #callBadge{flex:1 1 auto;min-width:0;font-weight:900;font-size:1.05rem;padding:.55rem .8rem;border-radius:12px;text-align:center;line-height:1.15}
   #callBadge.strike{background:#dcf7a8;color:#16240f}
@@ -208,6 +228,8 @@
     .rules li{font-size:.82rem}
     #mainBtn{font-size:.98rem;padding:.9rem 1.3rem;white-space:nowrap}
     #mainBtn .key{display:none}
+    #replayHud{top:calc(8.7rem + env(safe-area-inset-top,0px));padding:.6rem .75rem .7rem}
+    #replayDesc{font-size:.8rem}
     }
 </style>
 </head>
@@ -254,12 +276,19 @@
       <div class="bRow"><span class="lab">捕球後の移動</span><div class="bar"><i id="barPost"></i></div><span class="val" id="valPost"></span></div>
     </div>
     <div class="diffLines" id="diffLines"></div>
+    <button id="replayBtn" type="button">▶ 理想リプレイを見る</button>
    </div>
    <div id="diagram">
      <svg id="diagramSvg" viewBox="0 0 108 136" role="img" aria-label="ポケット軌跡図"></svg>
      <div class="cap">軌跡 青=捕球前 緑=捕球瞬間 橙=捕球後<br>ボール軌道 白→緑→橙 黄=サイン 緑破線=理想</div>
    </div></div>
   </section>
+
+  <div id="replayHud" hidden>
+    <div id="replayDesc"></div>
+    <div id="replayProg"><div id="replayProgFill"></div></div>
+    <button id="replayReturnBtn" type="button">結果に戻る</button>
+  </div>
 
   <section class="card" id="finalCard" hidden>
     <h2>10球終了</h2>
@@ -1307,10 +1336,14 @@ function startSet(){
   absLeft=ABS_PER_SET;updateAbsHud();
   $('totalScore').textContent='0';$('catchCount').textContent='0';$('stealCount').textContent='0';
   introCard.hidden=true;finalCard.hidden=true;resultCard.hidden=true;hideAbsBtn();
+  $('credit').hidden=true;   /* bottom credit note: first loading/intro only */
   beep(660,0.08,'sine',0.06);
   nextPitch();
 }
 function nextPitch(){
+  if(replay.active){replay.active=false;idealGroup.visible=false;
+    $('replayHud').hidden=true;setGhostMitt(false);
+    $('pitcherChip').style.pointerEvents='';}
   hideAbsBtn();lastResult=null;pendingCall=null;absGroup.visible=false;
   trailRibbon.visible=true;ballTrail.visible=true;
   pitch=makePitch();
@@ -1637,6 +1670,190 @@ function drawDiagram(sc){
     dx(endPos.x)+' '+dy(endPos.y)+')"/>';
   svg.innerHTML=s;
 }
+/* ================= ideal replay (ghost mitt vs actual trail) =================
+   From the result card: the mitt turns into a translucent ghost and
+   replays the ideal movement for THIS pitch, anchored on the ball's
+   actual location, while the player's own trail (blue pre / orange
+   post) stays on screen for comparison. Movement amounts come from
+   the scoring model: low pitches rise ~50cm (ideal 46-53) from a low
+   setup, side pitches return ~10cm toward the zone in total (6cm
+   before the catch + 4cm after), high pitches come down ~8cm
+   (5 + 3), everything else stays quiet, and after the catch the mitt
+   never drifts back out. */
+var replay={active:false,start:0,dur:3200,setup:null,catchPt:null,end:null,
+  ctrlPre:null,ctrlPost:null,savedPocket:null,savedTarget:null,caughtFlag:false};
+var idealGroup=new THREE.Group();idealGroup.visible=false;scene.add(idealGroup);
+var idealLine=new THREE.Line(new THREE.BufferGeometry(),
+  new THREE.LineDashedMaterial({color:0x9ed95e,transparent:true,opacity:0.85,
+    dashSize:0.13,gapSize:0.09,depthTest:false,depthWrite:false}));
+idealLine.renderOrder=8;idealLine.frustumCulled=false;idealGroup.add(idealLine);
+var idealRibbon=new THREE.Mesh(new THREE.BufferGeometry(),
+  new THREE.MeshBasicMaterial({color:0x9ed95e,transparent:true,opacity:0.75,
+    depthTest:false,depthWrite:false,side:THREE.DoubleSide}));
+idealRibbon.renderOrder=9;idealRibbon.frustumCulled=false;idealGroup.add(idealRibbon);
+function idealRing(r,tube,opacity){
+  var m=new THREE.Mesh(new THREE.TorusGeometry(r,tube,8,36),
+    new THREE.MeshBasicMaterial({color:0x9ed95e,transparent:true,opacity:opacity,
+      depthTest:false,depthWrite:false}));
+  m.renderOrder=10;idealGroup.add(m);return m;
+}
+var idealSetupRing=idealRing(0.11,0.016,0.8);
+var idealCatchRing=idealRing(0.155,0.02,0.95);
+var idealGhostRing=idealRing(0.09,0.02,1);
+function cmToPlate(p,z){return new THREE.Vector3(p.x/FT_CM,EYE_CM/FT_CM+p.y/FT_CM,z)}
+function quadPt(a,c,b,s){
+  var u=1-s;
+  return{x:u*u*a.x+2*u*s*c.x+s*s*b.x,y:u*u*a.y+2*u*s*c.y+s*s*b.y};
+}
+function smooth01(s){s=clamp(s,0,1);return s*s*(3-2*s)}
+/* timeline: hold setup -> move to catch -> catch pause -> post move -> hold */
+var REPLAY_PRE_END=0.64,REPLAY_POST_START=0.72,REPLAY_POST_END=0.90;
+function idealPosAt(u){
+  if(u<0.16)return{x:replay.setup.x,y:replay.setup.y};
+  if(u<REPLAY_PRE_END)
+    return quadPt(replay.setup,replay.ctrlPre,replay.catchPt,
+      smooth01((u-0.16)/(REPLAY_PRE_END-0.16)));
+  if(u<REPLAY_POST_START)return{x:replay.catchPt.x,y:replay.catchPt.y};
+  if(u<REPLAY_POST_END)
+    return quadPt(replay.catchPt,replay.ctrlPost,replay.end,
+      smooth01((u-REPLAY_POST_START)/(REPLAY_POST_END-REPLAY_POST_START)));
+  return{x:replay.end.x,y:replay.end.y};
+}
+function setIdealRibbon(u){
+  var pts=[],last=null;
+  for(var uu=0;uu<=u;uu+=0.015){
+    var p=idealPosAt(uu);
+    if(!last||Math.hypot(p.x-last.x,p.y-last.y)>0.35){pts.push(p);last=p;}
+  }
+  var cur=idealPosAt(u);
+  if(!last||Math.hypot(cur.x-last.x,cur.y-last.y)>0.1)pts.push(cur);
+  var pos=[],idx=[],nx=1,ny=0,HALF_W=0.034;
+  for(var i=0;i<pts.length;i++){
+    var pt=pts[i];
+    var prev=pts[Math.max(0,i-1)],next=pts[Math.min(pts.length-1,i+1)];
+    var dx=next.x-prev.x,dy=next.y-prev.y,len=Math.hypot(dx,dy);
+    if(len>1e-4){nx=-dy/len;ny=dx/len;}
+    var c=cmToPlate(pt,0.05);
+    pos.push(c.x+nx*HALF_W,c.y+ny*HALF_W,0.05,c.x-nx*HALF_W,c.y-ny*HALF_W,0.05);
+    if(i>0){var a=2*(i-1);idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+  }
+  idealRibbon.geometry.setAttribute('position',
+    new THREE.Float32BufferAttribute(pos,3));
+  idealRibbon.geometry.setIndex(idx);
+}
+function setGhostMitt(on){
+  mittGroup.traverse(function(o){
+    if(!o.isMesh||!o.material)return;
+    if(o.userData._op===undefined)o.userData._op=o.material.opacity;
+    o.material.opacity=on?o.userData._op*0.68:o.userData._op;
+  });
+}
+function startIdealReplay(){
+  if(state!=='result'||!lastResult||replay.active||!pitch)return;
+  var sc=lastResult,ideal=sc.ideal;
+  var catchPt={x:pitch.actualCm.x,y:pitch.actualCm.y};
+  var signX=Math.sign(catchPt.x)||1;
+  var preVec={x:ideal.x,y:ideal.y};               /* side -sign*6, low +50, high -5 */
+  var postVec={x:ideal.isSide?-signX*4:0,
+               y:ideal.isLow?1:(ideal.isHigh?-3:0)}; /* total return ~10, down ~8 */
+  var setup={x:clamp(catchPt.x-preVec.x,-62,62),
+             y:clamp(catchPt.y-preVec.y,-84,56)};
+  var end={x:clamp(catchPt.x+postVec.x,-62,62),
+           y:clamp(catchPt.y+postVec.y,-84,56)};
+  replay.setup=setup;replay.catchPt=catchPt;replay.end=end;
+  /* scoop arc: stays low, rises late; other moves ease evenly */
+  replay.ctrlPre={x:setup.x+(catchPt.x-setup.x)*0.45,
+                  y:setup.y+(catchPt.y-setup.y)*(ideal.isLow?0.15:0.5)};
+  replay.ctrlPost={x:(catchPt.x+end.x)/2,y:(catchPt.y+end.y)/2};
+  replay.savedPocket={x:pocket.x,y:pocket.y};
+  replay.savedTarget={x:pocketTarget.x,y:pocketTarget.y};
+  replay.dur=reduced?4800:5200;   /* slow enough to read the description */
+  replay.start=performance.now();replay.caughtFlag=false;replay.doneFlag=false;
+  replay.active=true;
+  /* full ideal path as a faint dashed line, bright ribbon grows over it */
+  var linePts=[];
+  for(var uu=0;uu<=1.0001;uu+=0.02)linePts.push(cmToPlate(idealPosAt(Math.min(uu,1)),0.045));
+  idealLine.geometry.setFromPoints(linePts);
+  idealLine.computeLineDistances();
+  idealSetupRing.position.copy(cmToPlate(setup,0.05));
+  idealCatchRing.position.copy(cmToPlate(catchPt,0.05));
+  idealGhostRing.position.copy(cmToPlate(setup,0.06));
+  setIdealRibbon(0);
+  idealGroup.visible=true;
+  signGroup.position.set(pitch.targetCm.x/FT_CM,
+    EYE_CM/FT_CM+pitch.targetCm.y/FT_CM,0.02);
+  signRing.scale.setScalar(1);signGroup.visible=true;
+  setGhostMitt(true);
+  /* description from the actual (clamped) movement amounts */
+  var rise=Math.round(catchPt.y-setup.y);
+  var preRet=Math.round(-signX*(catchPt.x-setup.x));
+  var postRet=Math.round(-signX*(end.x-catchPt.x));
+  var down=Math.round(setup.y-end.y);
+  var parts=[];
+  if(ideal.isLow)parts.push('低め：地面近くに構えて、捕球まで約'+rise+'cmすくい上げる');
+  if(ideal.isSide)parts.push('横の際どい球：外側に構えて捕球前'+preRet+'cm＋捕球後'+
+    postRet+'cm、合計約'+(preRet+postRet)+'cmゾーンへ戻す');
+  if(ideal.isHigh&&!ideal.isLow)parts.push('高め：上から約'+down+'cm引き下げる');
+  if(!ideal.isLow&&!ideal.isHigh&&!ideal.isSide)
+    parts.push('真ん中付近：構えからほとんど動かず、静かに受ける');
+  if(ideal.isLow||ideal.isSide)parts.push('捕球後は外へ流さず止める');
+  $('replayDesc').innerHTML=parts.join('。')+'。'+
+    '<span class="legend"><span class="g">緑＝理想のゴースト</span>／'+
+    '<span class="b">青＝自分の捕球前</span>／<span class="o">橙＝自分の捕球後</span>／黄＝サイン</span>';
+  $('replayProgFill').style.width='0%';
+  resultCard.hidden=true;mainBtn.hidden=true;
+  $('replayHud').hidden=false;
+  $('pitcherChip').style.pointerEvents='none';
+  phaseLabel.textContent='理想リプレイ';
+  beep(520,0.07,'sine',0.05);
+}
+function endIdealReplay(){
+  if(!replay.active)return;
+  replay.active=false;
+  idealGroup.visible=false;signGroup.visible=false;
+  setGhostMitt(false);
+  if(replay.savedPocket){
+    pocket={x:replay.savedPocket.x,y:replay.savedPocket.y};
+    pocketTarget={x:replay.savedTarget.x,y:replay.savedTarget.y};
+    prevPocket={x:pocket.x,y:pocket.y};pocketVel={x:0,y:0};
+  }
+  $('replayHud').hidden=true;
+  $('pitcherChip').style.pointerEvents='';
+  resultCard.hidden=false;
+  phaseLabel.textContent=(pitchIdx+1)+'球目終了';
+  setBtn(pitchIdx+1>=TOTAL?'結果を見る':'次の球へ',true);
+}
+function updateIdealReplay(now,dt){
+  var u=clamp((now-replay.start)/replay.dur,0,1);
+  var pos=idealPosAt(u);
+  pocketVel.x=(pos.x-pocket.x)/Math.max(dt,1)*16.7;
+  pocketVel.y=(pos.y-pocket.y)/Math.max(dt,1)*16.7;
+  pocket={x:pos.x,y:pos.y};pocketTarget={x:pos.x,y:pos.y};
+  prevPocket={x:pos.x,y:pos.y};
+  if(u<REPLAY_PRE_END)mittClose=-0.05;
+  else if(u<REPLAY_POST_START)
+    mittClose=lerp(-0.05,0.52,(u-REPLAY_PRE_END)/(REPLAY_POST_START-REPLAY_PRE_END));
+  else mittClose=0.52;
+  mittSqueeze=mittClose;
+  if(u>=REPLAY_PRE_END&&!replay.caughtFlag){
+    replay.caughtFlag=true;popSound();
+    if(navigator.vibrate)navigator.vibrate(20);
+  }
+  setIdealRibbon(u);
+  idealGhostRing.position.copy(cmToPlate(pos,0.06));
+  idealCatchRing.scale.setScalar(1+Math.sin(now/180)*0.08);
+  $('replayProgFill').style.width=(u*100)+'%';
+  /* hold the final pose + description until the catcher taps
+     結果に戻る (or Space / Escape), so the ideal finish can be studied */
+  if(u>=1&&!replay.doneFlag){
+    replay.doneFlag=true;
+    phaseLabel.textContent='理想リプレイ終了';
+    beep(660,0.07,'sine',0.05);
+  }
+}
+$('replayBtn').addEventListener('click',startIdealReplay);
+$('replayReturnBtn').addEventListener('click',endIdealReplay);
+
 /* ================= input: pointer -> pocket (plate plane cm) ================= */
 var raycaster=new THREE.Raycaster();
 function pointerToPocketCm(clientX,clientY){
@@ -1653,6 +1870,7 @@ function pointerToPocketCm(clientX,clientY){
 }
 var dragging=false,lastPtr=null;
 stage.addEventListener('pointerdown',function(e){
+  if(replay.active)return;
   if(e.target.closest&&(e.target.closest('button')||e.target.closest('.card')||
      e.target.closest('#picker')))return;
   dragging=true;lastPtr={x:e.clientX,y:e.clientY};
@@ -1663,6 +1881,7 @@ stage.addEventListener('pointerdown',function(e){
   }
 });
 stage.addEventListener('pointermove',function(e){
+  if(replay.active)return;
   if(e.pointerType==='mouse'&&!dragging){
     if(e.target.closest&&(e.target.closest('.card')||e.target.closest('button')))return;
     var p=pointerToPocketCm(e.clientX,e.clientY);
@@ -1684,10 +1903,12 @@ stage.addEventListener('pointercancel',endDrag);
 window.addEventListener('keydown',function(e){
   keys[e.key]=true;
   if(e.key===' '){e.preventDefault();mainAction();}
-  if(e.key==='Escape'&&!picker.hidden)picker.hidden=true;
+  if(e.key==='Escape'&&replay.active)endIdealReplay();
+  else if(e.key==='Escape'&&!picker.hidden)picker.hidden=true;
 });
 window.addEventListener('keyup',function(e){keys[e.key]=false});
 function mainAction(){
+  if(replay.active){endIdealReplay();return;}
   if(absOpen){closeAbs();return;}
   if(!picker.hidden){picker.hidden=true;return;}
   if(state==='intro')startSet();
@@ -1931,25 +2152,29 @@ var lastT=performance.now(),handWorld=new THREE.Vector3();
 function frame(now){
   requestAnimationFrame(frame);
   var dt=Math.min(50,now-lastT);lastT=now;
-  /* keyboard */
-  var kv=54*dt/1000;
-  if(keys['ArrowLeft'])pocketTarget.x=clamp(pocketTarget.x-kv,-62,62);
-  if(keys['ArrowRight'])pocketTarget.x=clamp(pocketTarget.x+kv,-62,62);
-  if(keys['ArrowUp'])pocketTarget.y=clamp(pocketTarget.y+kv,-86,56);
-  if(keys['ArrowDown'])pocketTarget.y=clamp(pocketTarget.y-kv,-86,56);
-  /* mitt follow smoothing ~0.1-0.2s, no overshoot */
-  var k=1-Math.exp(-dt/62);
-  pocket.x+=(pocketTarget.x-pocket.x)*k;
-  pocket.y+=(pocketTarget.y-pocket.y)*k;
-  pocketVel.x=(pocket.x-prevPocket.x)/Math.max(dt,1)*16.7;
-  pocketVel.y=(pocket.y-prevPocket.y)/Math.max(dt,1)*16.7;
-  prevPocket={x:pocket.x,y:pocket.y};
-  var closeTarget=(state==='flight')?-0.10:
-    (caught&&(state==='post'||state==='call'||state==='result'))?0.52:0;
-  mittSqueeze+=(closeTarget-mittSqueeze)*
-    (1-Math.exp(-dt/(mittSqueeze>closeTarget?240:90)));
-  mittClose+=(mittSqueeze-mittClose)*
-    (1-Math.exp(-dt/(mittSqueeze>mittClose?42:200)));
+  if(replay.active){
+    updateIdealReplay(now,dt);   /* ghost mitt follows the ideal path */
+  }else{
+    /* keyboard */
+    var kv=54*dt/1000;
+    if(keys['ArrowLeft'])pocketTarget.x=clamp(pocketTarget.x-kv,-62,62);
+    if(keys['ArrowRight'])pocketTarget.x=clamp(pocketTarget.x+kv,-62,62);
+    if(keys['ArrowUp'])pocketTarget.y=clamp(pocketTarget.y+kv,-86,56);
+    if(keys['ArrowDown'])pocketTarget.y=clamp(pocketTarget.y-kv,-86,56);
+    /* mitt follow smoothing ~0.1-0.2s, no overshoot */
+    var k=1-Math.exp(-dt/62);
+    pocket.x+=(pocketTarget.x-pocket.x)*k;
+    pocket.y+=(pocketTarget.y-pocket.y)*k;
+    pocketVel.x=(pocket.x-prevPocket.x)/Math.max(dt,1)*16.7;
+    pocketVel.y=(pocket.y-prevPocket.y)/Math.max(dt,1)*16.7;
+    prevPocket={x:pocket.x,y:pocket.y};
+    var closeTarget=(state==='flight')?-0.10:
+      (caught&&(state==='post'||state==='call'||state==='result'))?0.52:0;
+    mittSqueeze+=(closeTarget-mittSqueeze)*
+      (1-Math.exp(-dt/(mittSqueeze>closeTarget?240:90)));
+    mittClose+=(mittSqueeze-mittClose)*
+      (1-Math.exp(-dt/(mittSqueeze>mittClose?42:200)));
+  }
   placeMitt(pocket,pocketVel.x);
 
   var hand=(selPitcher?selPitcher[1]:'R');
